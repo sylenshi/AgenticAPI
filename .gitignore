@@ -106,6 +106,9 @@ env/
 # 运行期数据（敏感凭证 / 调试快照），不纳入版本控制
 backend/data/
 
+# 健康检查运行状态（日志 / 失败计数 / 重启时间）
+/ops/healthcheck/
+
 # Pytest
 .pytest_cache/
 .coverage

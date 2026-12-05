@@ -4,7 +4,7 @@
 #   * * * * * flock -n /tmp/agenticapi-hc.lock /bin/bash ~/projects/AgenticAPI/ops/agenticapi-healthcheck.sh
 # 探测对象 127.0.0.1:2027/models：公开且走数据库的接口（2026-11-14 故障时的报错点），
 # 直连后端不经 nginx，nginx 自身故障不会误触发重启。
-# 状态与日志在 ~/projects/healthcheck/（仓库外，不弄脏服务器 git 工作区）。
+# 状态与日志在脚本同目录的 healthcheck/（仓库内运行数据，已加入 .gitignore）。
 # 测试故障路径可用环境变量覆盖：
 #   PROBE_URL=http://127.0.0.1:9999 RESTART_ENABLED=0 ./agenticapi-healthcheck.sh
 
@@ -15,7 +15,8 @@ RESTART_ENABLED="${RESTART_ENABLED:-1}"
 FAIL_THRESHOLD=3      # 连续失败 N 次才重启，防瞬时抖动误杀
 RESTART_COOLDOWN=600  # 重启冷却期（秒）：冷却期内只记日志，防 MySQL 真宕机时反复重启
 
-HC_DIR="$HOME/projects/healthcheck"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+HC_DIR="${HC_DIR:-$SCRIPT_DIR/healthcheck}"
 LOG_FILE="$HC_DIR/healthcheck.log"
 FAIL_COUNT_FILE="$HC_DIR/fail_count"
 LAST_RESTART_FILE="$HC_DIR/last_restart"
