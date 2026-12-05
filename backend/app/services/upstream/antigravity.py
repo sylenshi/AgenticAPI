@@ -8,10 +8,10 @@
 鉴权：Authorization: Bearer {JWT}。
 
 sub2api 用账号自己的凭证实时向上游查 retrieveUserQuotaSummary，按模型分组返回配额窗口
-（antigravity_quota_groups）：gemini 组 = Gemini 池、3p 组 = Claude 池，每组各有
-5h / weekly 两个窗口（上游无月度窗口），utilization 为 0~1 的已用占比，resets_at 为 UTC ISO 串。
+（antigravity_quota_groups）：gemini 组 = Gemini 池，包含 5h / weekly 两个窗口
+（上游无月度窗口），utilization 为 0~1 的已用占比，resets_at 为 UTC ISO 串。
 
-因此本适配器返回 4 个数据点：Gemini 池与 Claude 池的 5 小时 / 周度，
+因此本适配器返回 Gemini 池的 5 小时 / 周度两个数据点，
 已用量 = utilization * 100（百分比语义，Total 恒为 100，与其他卡同一展示语言）。
 sub2api 自带缓存，本地不再区分 live/cache 双速，查询失败时如实报错。
 """
@@ -27,8 +27,8 @@ from app.services.upstream.base import http_error, network_error, ok, to_reset_a
 _jwt_cache: dict = {"token": "", "issued_at": 0.0}
 _JWT_TTL_SECONDS = 23 * 3600
 
-# antigravity_quota_groups 里的两个池子 key：gemini=Gemini 池，3p=Claude 池
-_POOLS = ("gemini", "3p")
+# antigravity_quota_groups 里的 Gemini 池 key
+_GEMINI_GROUP = "gemini"
 _WINDOWS = ("5h", "weekly")
 
 
@@ -64,7 +64,7 @@ def _post_usage(base_url: str, token: str, account_ids: list) -> httpx.Response:
 
 
 def _pick_group(groups: Any, key: str) -> Optional[dict]:
-    """按分组 key 取模型组（gemini=Gemini 池，3p=Claude 池）"""
+    """按分组 key 取模型组"""
     if not isinstance(groups, list):
         return None
     for g in groups:
@@ -104,7 +104,7 @@ def _window_fields(window: Optional[dict]) -> dict:
 
 
 def fetch_antigravity_usage(operation_dict: dict) -> dict:
-    """获取 Antigravity 双池限额：Gemini 池与 Claude 池各 5 小时 / 周度共 4 个窗口
+    """获取 Antigravity Gemini 池限额：5 小时 / 周度共 2 个窗口
 
     :param operation_dict: 运维配置（antigravity_base_url / antigravity_admin_email /
         antigravity_admin_password / antigravity_account_ids，由 operations_service 从 .env 注入）
@@ -141,51 +141,37 @@ def fetch_antigravity_usage(operation_dict: dict) -> dict:
         if not isinstance(usage_map, dict) or not usage_map:
             raise ValueError("sub2api 未返回账号用量（data.usage 为空）")
 
-        # 多账号时聚合出各池各窗口利用率最高的那份数据（保守展示最紧的额度）
-        best: dict = {}  # (pool, window) -> window dict
+        # 多账号时取 Gemini 池各窗口利用率最高的那份数据（保守展示最紧的额度）
+        best: dict = {}  # window -> window dict
         for account in usage_map.values():
             groups = account.get("antigravity_quota_groups") if isinstance(account, dict) else None
-            for pool in _POOLS:
-                group = _pick_group(groups, pool)
-                for window in _WINDOWS:
-                    w = _pick_window(group, window)
-                    if w is None:
-                        continue
-                    cur = best.get((pool, window))
-                    if cur is None or (w.get("utilization") or 0) > (cur.get("utilization") or 0):
-                        best[(pool, window)] = w
+            group = _pick_group(groups, _GEMINI_GROUP)
+            for window in _WINDOWS:
+                w = _pick_window(group, window)
+                if w is None:
+                    continue
+                cur = best.get(window)
+                if cur is None or (w.get("utilization") or 0) > (cur.get("utilization") or 0):
+                    best[window] = w
 
         if not best:
-            return {"status": "code:200, msg:sub2api 未返回分组配额", "usage": {}, "raw": None}
+            return {"status": "code:200, msg:sub2api 未返回 Gemini 分组配额", "usage": {}, "raw": None}
 
-        gemini_five = _window_fields(best.get(("gemini", "5h")))
-        gemini_weekly = _window_fields(best.get(("gemini", "weekly")))
-        claude_five = _window_fields(best.get(("3p", "5h")))
-        claude_weekly = _window_fields(best.get(("3p", "weekly")))
+        gemini_five = _window_fields(best.get("5h"))
+        gemini_weekly = _window_fields(best.get("weekly"))
 
         usage = {
-            # Gemini 池
             "agFiveHourUsed": gemini_five["Used"],
             "agFiveHourTotal": gemini_five["Total"],
             "agFiveHourResetAt": gemini_five["ResetAt"],
             "agWeeklyUsed": gemini_weekly["Used"],
             "agWeeklyTotal": gemini_weekly["Total"],
             "agWeeklyResetAt": gemini_weekly["ResetAt"],
-            # Claude 池
-            "agClaudeFiveHourUsed": claude_five["Used"],
-            "agClaudeFiveHourTotal": claude_five["Total"],
-            "agClaudeFiveHourResetAt": claude_five["ResetAt"],
-            "agClaudeWeeklyUsed": claude_weekly["Used"],
-            "agClaudeWeeklyTotal": claude_weekly["Total"],
-            "agClaudeWeeklyResetAt": claude_weekly["ResetAt"],
         }
-        # raw 只保留窗口数据做调试快照，避免把 token 等账号敏感字段落盘
+        # raw 只保留 Gemini 窗口数据做调试快照，避免把 token 等账号敏感字段落盘
         raw = {
             "account_ids": account_ids,
-            "windows": {
-                f"{pool}:{window}": best.get((pool, window))
-                for pool in _POOLS for window in _WINDOWS
-            },
+            "windows": {window: best.get(window) for window in _WINDOWS},
         }
         return ok(usage, raw)
     except httpx.HTTPStatusError as e:

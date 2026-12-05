@@ -27,18 +27,12 @@ export interface zai2UsageData {
     monthly: usageWindow
 }
 
-// Antigravity（Google Gemini PRO 订阅，经 sub2api 网关查询）的限额数据：上游按模型分两个池子
-// （gemini = Gemini 池、3p = Claude 池），每池各有 5 小时 + 周度两个窗口（utilization 已由后端
-// 换算为已用百分比，Total 恒为 100），上游无月度窗口
-export interface antigravityPoolUsage {
-    fiveHour: usageWindow
-    weekly: usageWindow
-}
-
+// Antigravity（Google Gemini PRO 订阅，经 sub2api 网关查询）的 Gemini 池限额数据
+// 包含 5 小时 + 周度两个窗口（utilization 已由后端换算为已用百分比，Total 恒为 100），上游无月度窗口
 export interface antigravityUsageData {
     status: string;
-    gemini: antigravityPoolUsage
-    claude: antigravityPoolUsage
+    fiveHour: usageWindow
+    weekly: usageWindow
 }
 
 // 数据接口定义，向后端发送凭证信息

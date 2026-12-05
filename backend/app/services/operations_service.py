@@ -48,7 +48,7 @@ def get_operations(refresh_channel: str = "all") -> dict:
             operation_dict.get("zai_api_key") or zai_ops_setting.ZAI_API_KEY_2
     )
 
-    # Antigravity 的凭证在 .env（sub2api 管理员账号，登录换 JWT 查双池限额）
+    # Antigravity 的凭证在 .env（sub2api 管理员账号，登录换 JWT 查 Gemini 池限额）
     operation_dict["antigravity_base_url"] = antigravity_ops_setting.ANTIGRAVITY_BASE_URL
     operation_dict["antigravity_admin_email"] = antigravity_ops_setting.ANTIGRAVITY_ADMIN_EMAIL
     operation_dict["antigravity_admin_password"] = antigravity_ops_setting.ANTIGRAVITY_ADMIN_PASSWORD

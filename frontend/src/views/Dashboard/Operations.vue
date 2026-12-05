@@ -82,8 +82,8 @@
         </template>
       </div>
 
-      <!-- Antigravity 订阅（Google Gemini PRO）拆成 Gemini / Claude 两张卡：同一订阅的两个模型池，
-           限额来自本机 sub2api 容器的管理端 API（8080），各展示 5 小时 + 周度窗口，与其他卡同一展示语言 -->
+      <!-- Antigravity（Google Gemini PRO）：限额来自本机 sub2api 容器的管理端 API（8080），
+           展示 Gemini 池的 5 小时 + 周度窗口，与其他卡同一展示语言 -->
       <div class="plan-card plan-card-ag">
         <div class="plan-card-head">
           <div class="plan-card-title">
@@ -100,27 +100,7 @@
         </a>
         <div v-if="agUsage.status !== 'ok'" class="error-text">{{ agUsage.status }}</div>
         <template v-else>
-          <ag-pool-usage :pool="agUsage.gemini"/>
-        </template>
-      </div>
-
-      <div class="plan-card plan-card-ag">
-        <div class="plan-card-head">
-          <div class="plan-card-title">
-            <span>Claude</span>
-            <a-tag size="small" color="green">Gemini PRO</a-tag>
-          </div>
-          <a-button type="text" size="small" :loading="agLoading" @click="refreshAgUsage">
-            <template #icon><icon-sync/></template>
-            刷新
-          </a-button>
-        </div>
-        <a class="plan-link" href="https://antigravity.google" target="_blank">
-          官方订阅链接<icon-launch/>
-        </a>
-        <div v-if="agUsage.status !== 'ok'" class="error-text">{{ agUsage.status }}</div>
-        <template v-else>
-          <ag-pool-usage :pool="agUsage.claude"/>
+          <ag-plan-usage :usage="agUsage"/>
         </template>
       </div>
 
@@ -188,8 +168,7 @@ import type {
   volUsageData,
   stepfunUsageData,
   zai2UsageData,
-  antigravityUsageData,
-  antigravityPoolUsage
+  antigravityUsageData
 } from '@/types'
 
 /* ═══════════════════════ 用量卡片公共部分（5小时/周/月进度条） ═══════════════════════ */
@@ -252,15 +231,15 @@ const planUsage = defineComponent({
   },
 })
 
-/** Antigravity 卡的用量展示：单池两行进度条（5小时 + 周度），Gemini / Claude 两张卡共用 */
-const agPoolUsage = defineComponent({
+/** Antigravity 卡的用量展示：Gemini 池两行进度条（5小时 + 周度） */
+const agPlanUsage = defineComponent({
   props: {
-    pool: {type: Object as () => antigravityPoolUsage, required: true},
+    usage: {type: Object as () => antigravityUsageData, required: true},
   },
   setup(props) {
     return () => h('div', {class: 'plan-rows'}, [
-      h(planWindowRow, {label: '5小时', window: props.pool.fiveHour}),
-      h(planWindowRow, {label: '周度', window: props.pool.weekly}),
+      h(planWindowRow, {label: '5小时', window: props.usage.fiveHour}),
+      h(planWindowRow, {label: '周度', window: props.usage.weekly}),
     ])
   },
 })
@@ -326,14 +305,8 @@ const zai2Usage = reactive<zai2UsageData>({
 })
 const agUsage = reactive<antigravityUsageData>({
   status: "请刷新用量",
-  gemini: {
-    fiveHour: {used: 0, quota: 0},
-    weekly: {used: 0, quota: 0},
-  },
-  claude: {
-    fiveHour: {used: 0, quota: 0},
-    weekly: {used: 0, quota: 0},
-  },
+  fiveHour: {used: 0, quota: 0},
+  weekly: {used: 0, quota: 0},
 })
 const agLoading = ref(false) // Antigravity 用量拉取中（sub2api 缓存过期时需经 VPN 现查 Google，可达数秒）
 
@@ -445,21 +418,15 @@ const refreshZai2Usage = () => {
   })
 }
 
-// 把后端返回的 Antigravity 用量写入卡片状态（单卡刷新与全部刷新共用；Gemini/Claude 双池 × 5小时/周度）
+// 把后端返回的 Antigravity 用量写入卡片状态（单卡刷新与全部刷新共用；Gemini 池 × 5小时/周度）
 const applyAgUsage = (u: any) => {
   agUsage.status = "ok"
-  agUsage.gemini.fiveHour.used = u.agFiveHourUsed ?? 0
-  agUsage.gemini.fiveHour.quota = u.agFiveHourTotal ?? 0
-  agUsage.gemini.fiveHour.resetAt = u.agFiveHourResetAt ?? null
-  agUsage.gemini.weekly.used = u.agWeeklyUsed ?? 0
-  agUsage.gemini.weekly.quota = u.agWeeklyTotal ?? 0
-  agUsage.gemini.weekly.resetAt = u.agWeeklyResetAt ?? null
-  agUsage.claude.fiveHour.used = u.agClaudeFiveHourUsed ?? 0
-  agUsage.claude.fiveHour.quota = u.agClaudeFiveHourTotal ?? 0
-  agUsage.claude.fiveHour.resetAt = u.agClaudeFiveHourResetAt ?? null
-  agUsage.claude.weekly.used = u.agClaudeWeeklyUsed ?? 0
-  agUsage.claude.weekly.quota = u.agClaudeWeeklyTotal ?? 0
-  agUsage.claude.weekly.resetAt = u.agClaudeWeeklyResetAt ?? null
+  agUsage.fiveHour.used = u.agFiveHourUsed ?? 0
+  agUsage.fiveHour.quota = u.agFiveHourTotal ?? 0
+  agUsage.fiveHour.resetAt = u.agFiveHourResetAt ?? null
+  agUsage.weekly.used = u.agWeeklyUsed ?? 0
+  agUsage.weekly.quota = u.agWeeklyTotal ?? 0
+  agUsage.weekly.resetAt = u.agWeeklyResetAt ?? null
 }
 
 const refreshAgUsage = () => {

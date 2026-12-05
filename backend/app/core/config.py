@@ -95,7 +95,7 @@ class AntigravityOpsSettings(BaseSettings):
 
     数据源是同机回环的 sub2api 容器管理端 API（订阅转 API 网关，端口 8080）：
     管理员邮箱+密码登录换 JWT（24h 有效、登录接口限流，token 由适配器缓存复用），
-    再批量查询账号的 antigravity 分组配额（Gemini/Claude 双池 × 5 小时/周度窗口）。
+    再批量查询账号的 antigravity 分组配额（Gemini 池 × 5 小时/周度窗口）。
     """
 
     model_config = SettingsConfigDict(
