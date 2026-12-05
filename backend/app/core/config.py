@@ -54,7 +54,7 @@ class ServerSettings(BaseSettings):
 
 
 class AgentSettings(BaseSettings):
-    """Agent 能力专用配置：工坊语音 / 会话标题直连 StepFun（不经渠道表、不计费）；
+    """Agent 能力专用配置：工坊联网搜索 / 会话标题直连 StepFun（不经渠道表、不计费）；
     站点维护 Agent 的默认大脑走站内中转链路（经渠道/模型表解析，计费照常）"""
 
     model_config = SettingsConfigDict(
@@ -65,9 +65,7 @@ class AgentSettings(BaseSettings):
 
     # StepFun OpenAI 兼容对话端点
     AGENT_BASE_URL: str = ""
-    # StepFun ASR 兼容端点
-    ASR_BASE_URL: str = ""
-    # StepFun 密钥（与工坊语音 ASR 共用同一把，不另配一份）
+    # StepFun 密钥（联网搜索 / 会话标题共用）
     STEPFUN_API_KEY: str = ""
     # Agent 标题模型（默认使用 StepFun 模型）
     AGENT_TITLE_MODEL: str = ""

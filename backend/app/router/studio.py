@@ -3,21 +3,18 @@
 - POST /studio/chat：SSE 流式对话，内部复用中转链路（渠道轮询 / 日志 / 用量统计），
   但不扣余额、不写对话记录；报文走 OpenAI 风格（成功透传上游 SSE，失败返回 {"error": {...}}），
   与 /v1 中转接口一致，不套用站内统一 {code, message, data} 格式
-- POST /studio/asr：语音转文本，代理阶跃星辰 StepFun ASR（统一响应格式）
 """
 
-import json
 import re
 import traceback
 
 from app.core.config import agent_setting
 from app.services import agent_service, search_service, studio_agent_service
-import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.router.deps import get_db
-from app.schemas.studio import StudioAsrSchema, StudioChatSchema, StudioTitleSchema
+from app.schemas.studio import StudioChatSchema, StudioTitleSchema
 from app.services import relay_service
 from app.services.relay_service import RelayError
 from app.utils.auth import get_current_user
@@ -50,10 +47,8 @@ WEB_SEARCH_TOOL = {
 
 
 def _build_chat_payload(body: StudioChatSchema) -> dict:
-    """把工坊请求组装为中转链路的透传 payload"""
+    """把工坊请求组装为中转链路的透传 payload；生成参数由上游默认值决定"""
     messages: list[dict] = []
-    if body.system_prompt.strip():
-        messages.append({"role": "system", "content": body.system_prompt.strip()})
     for m in body.messages:
         content = m.content
         # 跳过空消息（前端流式截断后可能残留空 assistant 占位）
@@ -64,12 +59,6 @@ def _build_chat_payload(body: StudioChatSchema) -> dict:
         messages.append({"role": m.role, "content": content})
 
     payload: dict = {"model": body.model, "messages": messages, "stream": True}
-    if body.temperature is not None:
-        payload["temperature"] = body.temperature
-    if body.top_p is not None:
-        payload["top_p"] = body.top_p
-    if body.max_tokens is not None:
-        payload["max_tokens"] = body.max_tokens
     if body.enable_search:
         payload["tools"] = [WEB_SEARCH_TOOL]
     return payload
@@ -116,61 +105,6 @@ async def studio_chat(body: StudioChatSchema, db: AsyncSession = Depends(get_db)
         return exc.to_response()
     except Exception:
         return _unhandled_error()
-
-
-@router.post("/asr")
-async def studio_asr(body: StudioAsrSchema, user=Depends(get_current_user)):
-    """语音转文本：前端录音 base64 上传，代理 StepFun ASR 返回识别文本"""
-    if not agent_setting.STEPFUN_API_KEY:
-        raise HTTPException(status_code=503, detail="语音服务未配置，请在后端 .env 中设置 STEPFUN_API_KEY")
-
-    audio = body.audio
-    # 兼容前端直接传 data URL 的情况（data:audio/webm;base64,xxxx）
-    if audio.startswith("data:") and "," in audio:
-        audio = audio.split(",", 1)[1]
-
-    payload = {
-        "audio": {
-            "data": audio,
-            "input": {
-                "transcription":
-                    {
-                        "model": "stepaudio-2.5-asr", # 模型名称
-                        "language": "zh", # 语言
-                        "enable_itn": True # 是否开启 ITN 功能
-                    },
-                "format": {"type": body.format or "mp3"},
-            },
-        }
-    }
-    try:
-        async with httpx.AsyncClient(timeout=60) as client:
-            resp = await client.post(
-                agent_setting.ASR_BASE_URL, json=payload,
-                headers={"Accept": "text/event-stream", "Authorization": f"Bearer {agent_setting.STEPFUN_API_KEY}"},
-            )
-    except httpx.HTTPError:
-        raise HTTPException(status_code=502, detail="语音识别服务请求失败")
-
-    if resp.status_code != 200:
-        raise HTTPException(status_code=502, detail=f"语音识别上游返回 {resp.status_code}")
-
-    # 解析 SSE：取 type == "transcript.text.done" 事件的最终识别文本
-    final_text = ""
-    for line in resp.text.splitlines():
-        if not line.startswith("data:"):
-            continue
-        data = line[5:].strip()
-        if not data:
-            continue
-        try:
-            event = json.loads(data)
-        except Exception:
-            continue
-        if isinstance(event, dict) and event.get("type") == "transcript.text.done" and event.get("text"):
-            final_text = event["text"]
-            break
-    return success_response(message="语音识别成功", data={"text": final_text})
 
 
 TITLE_SYSTEM_PROMPT = (

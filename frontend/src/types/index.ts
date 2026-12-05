@@ -24,9 +24,7 @@ export type {
     studioUsage,
     studioMessage,
     studioSession,
-    studioParams,
 } from './studio'
-export { DEFAULT_STUDIO_PARAMS } from './studio'
 export type {
     agentStreamEvent,
     agentToolEvent,

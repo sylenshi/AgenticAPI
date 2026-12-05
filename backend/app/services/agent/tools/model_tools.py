@@ -7,6 +7,7 @@ C4~C6 复用管理页 model_service（重名/渠道存在性校验、NOT NULL �
 """
 
 import asyncio
+import re
 
 from fastapi import HTTPException
 
@@ -18,13 +19,46 @@ from app.services.agent.registry import ToolContext, ToolDef, register
 from app.utils.json_utils import parse_json_list
 
 
+def _normalize_label(value: object) -> str:
+    """把中英文逗号分隔的标签规范为去空白、去重的英文逗号字符串"""
+    if not isinstance(value, str):
+        raise ValueError("label 必须为字符串，多个标签用英文或中文逗号分隔")
+    tags: list[str] = []
+    for item in re.split(r"[,，]", value):
+        tag = item.strip()
+        if tag and tag not in tags:
+            tags.append(tag)
+    if not tags:
+        raise ValueError("label 至少需要一个标签，多个标签用英文或中文逗号分隔")
+    label = ",".join(tags)
+    if len(label) > 128:
+        raise ValueError("label 规范化后不能超过 128 个字符")
+    return label
+
+
+def _normalize_icon(value: object) -> str:
+    """图标只做基础校验；lobehub key 的实际存在性由前端 LobeIcon 加载并兜底"""
+    if not isinstance(value, str):
+        raise ValueError("icon 必须为字符串（lobehub 图标 key 或 http(s) 图片链接）")
+    icon = value.strip()
+    if not icon:
+        raise ValueError("icon 不能为空，请填写 lobehub 图标 key 或 http(s) 图片链接")
+    if len(icon) > 255:
+        raise ValueError("icon 不能超过 255 个字符")
+    return icon
+
+
 def _model_brief(m: dict, channel_status: dict[str, bool] | None = None) -> dict:
     """模型配置摘要（定价单位：元/百万token；按次计费看 perRequestPrice）"""
     return {
         "name": m["name"],
         "label": m.get("label") or "",
+        "icon": m.get("icon") or "",
+        "description": m.get("description") or "",
         "modelGroup": m.get("model_group"),
         "status": bool(m.get("status")),
+        "isPin": bool(m.get("is_pin")),
+        "supportVision": bool(m.get("support_vision")),
         "isRequestMode": bool(m.get("is_request_mode")),
         "perRequestPrice": float(m.get("per_request_price") or 0),
         "inputPrice": float(m.get("input_price") or 0),
@@ -117,6 +151,8 @@ async def _create_model_preview(ctx: ToolContext, args: dict) -> str:
                    f"输出 {args.get('output_price', 0)} 元/百万token")
     return (f"将新增出站模型「{args.get('name')}」（分组 {args.get('model_group', 'free')}）：\n"
             f"· 定价：{pricing}\n"
+            f"· 图标：{args.get('icon') or '（未填写）'}\n"
+            f"· 标签：{args.get('label') or '（未填写）'}\n"
             f"· 绑定渠道：{args.get('channels')}\n"
             f"· 上游名映射：{args.get('upstream_name') or '（无，对外名即上游名）'}\n"
             f"· 上下文 {args.get('context_length', '（默认）')} / max_tokens {args.get('max_tokens', '（默认）')}\n"
@@ -130,6 +166,8 @@ async def create_model(ctx: ToolContext, args: dict) -> dict:
     channels = args.get("channels")
     if not name:
         raise ValueError("name 不能为空")
+    label = _normalize_label(args.get("label"))
+    icon = _normalize_icon(args.get("icon"))
     if group not in ("free", "vip"):
         raise ValueError(f"model_group 仅支持 free / vip，收到：{group}")
     if not isinstance(channels, list) or not channels or not all(isinstance(c, str) and c.strip() for c in channels):
@@ -157,7 +195,7 @@ async def create_model(ctx: ToolContext, args: dict) -> dict:
     fields = {k: v for k, v in {
         "name": name, "model_group": group, "channels": [c.strip() for c in channels],
         "upstream_name": (args.get("upstream_name") or "").strip() or None,
-        "label": args.get("label"), "description": args.get("description"),
+        "label": label, "icon": icon, "description": args.get("description"),
         "is_request_mode": args.get("is_request_mode"),
         "per_request_price": args.get("per_request_price"),
         "input_price": args.get("input_price"), "cache_price": args.get("cache_price"),
@@ -172,14 +210,15 @@ async def create_model(ctx: ToolContext, args: dict) -> dict:
         raise ValueError(f"创建模型失败：{exc.detail}")
     return {
         "ok": True, "model": name, "modelId": model_id,
+        "icon": icon, "label": label,
         "hint": f"建议下一步：test_model(model_name='{name}') 拨测验证端到端可用",
         "_summary": f"模型「{name}」已创建（id={model_id}，绑定 {len(channels)} 个渠道）",
     }
 
 
-# update_model 可修改字段 → 展示名映射（diff 预览用）
+# update_model 可修改字段 → 预览展示文案（diff 用）
 _UPDATABLE_FIELDS = {
-    "label": "显示名", "model_group": "分组", "upstream_name": "上游名映射",
+    "label": "标签", "model_group": "分组", "upstream_name": "上游名映射",
     "is_request_mode": "按次计费模式", "per_request_price": "按次价格",
     "input_price": "输入价", "cache_price": "缓存价", "output_price": "输出价",
     "channels": "绑定渠道", "status": "状态", "context_length": "上下文窗口",
@@ -214,6 +253,10 @@ async def update_model(ctx: ToolContext, args: dict) -> dict:
               if k in _UPDATABLE_FIELDS and v is not None}
     if not fields:
         raise ValueError(f"至少提供一项要修改的字段：{', '.join(_UPDATABLE_FIELDS)}")
+    if "label" in fields:
+        fields["label"] = _normalize_label(fields["label"])
+    if "icon" in fields:
+        fields["icon"] = _normalize_icon(fields["icon"])
     if "channels" in fields:
         if not isinstance(fields["channels"], list) or not all(isinstance(c, str) for c in fields["channels"]):
             raise ValueError("channels 必须为字符串数组")
@@ -295,7 +338,7 @@ async def delete_model(ctx: ToolContext, args: dict) -> dict:
 def register_model_tools() -> None:
     register(ToolDef(
         name="get_model_info",
-        description="查询单个或全部出站模型配置：定价（输入/缓存/输出/按次）、分组、渠道绑定（含上游名映射）、上下文窗口、状态。model_name 留空 = 全量。",
+        description="查询单个或全部出站模型配置：定价（输入/缓存/输出/按次）、分组、渠道绑定（含上游名映射）、上下文窗口、状态、图标、标签、描述与能力。model_name 留空 = 全量。",
         parameters={"type": "object", "properties": {
             "model_name": {"type": "string", "description": "模型名（可选，留空查全部）"},
         }, "required": []},
@@ -319,7 +362,7 @@ def register_model_tools() -> None:
         name="create_model",
         description=("新增出站模型（关键写操作，直接决定对外计费）：新上游上线的完整入口，需绑定已存在渠道"
                      "（先 create_channel）。定价单位为元/百万token（is_request_mode=true 时按次计费），"
-                     "审批卡展示完整定价。创建后建议 test_model 拨测。"),
+                     "必须提供 icon 与 label；审批卡展示完整配置。创建后建议 test_model 拨测。"),
         parameters={"type": "object", "properties": {
             "name": {"type": "string", "description": "对外模型名（唯一，调用方使用）"},
             "model_group": {"type": "string", "enum": ["free", "vip"], "description": "分组：free 免费模型 / vip 付费模型"},
@@ -330,28 +373,32 @@ def register_model_tools() -> None:
             "is_request_mode": {"type": "boolean", "description": "按次计费模式（默认 false 按token）"},
             "per_request_price": {"type": "number", "description": "按次价格（元/次，is_request_mode=true 时必填）"},
             "upstream_name": {"type": "string", "description": "实际请求上游用的模型名（映射，为空则与对外名相同）"},
-            "label": {"type": "string", "description": "展示名（默认同 name）"},
+            "label": {"type": "string", "description": "模型标签（必填，多个标签用英文或中文逗号分隔，不是展示名）"},
+            "icon": {"type": "string", "description": "模型图标（必填，lobehub 图标 key，如 Qwen / OpenAI / Claude.Color，或 http(s) 图片链接）"},
+            "description": {"type": "string", "description": "模型描述（可选）"},
             "context_length": {"type": "integer", "description": "上下文窗口（token）"},
             "max_tokens": {"type": "integer", "description": "单次最大输出（token）"},
             "support_vision": {"type": "boolean", "description": "是否视觉模型（默认 false）"},
             "status": {"type": "boolean", "description": "初始状态（默认启用）"},
             "is_log": {"type": "boolean", "description": "是否记录对话全文（默认 false）"},
-        }, "required": ["name", "model_group", "channels", "input_price", "output_price"]},
+        }, "required": ["name", "model_group", "channels", "input_price", "output_price", "label", "icon"]},
         risk="L2", handler=create_model, preview=_create_model_preview,
     ))
     register(ToolDef(
         name="update_model",
-        description="修改出站模型配置（可逆写操作）：定价（输入/缓存/输出/按次）、分组、渠道绑定、上游名映射、上下文窗口、启停等。模型名不可改。审批卡展示字段级前后 diff。",
+        description="修改出站模型配置（可逆写操作）：定价（输入/缓存/输出/按次）、分组、渠道绑定、上游名映射、上下文窗口、图标、标签、启停等。模型名不可改。审批卡展示字段级前后 diff。",
         parameters={"type": "object", "properties": {
             "name": {"type": "string", "description": "模型名（定位键）"},
-            "label": {"type": "string"}, "model_group": {"type": "string", "enum": ["free", "vip"]},
+            "label": {"type": "string", "description": "模型标签（多个标签用英文或中文逗号分隔，不是展示名）"},
+            "icon": {"type": "string", "description": "模型图标（lobehub 图标 key 或 http(s) 图片链接）"},
+            "model_group": {"type": "string", "enum": ["free", "vip"]},
             "upstream_name": {"type": "string"},
             "is_request_mode": {"type": "boolean"}, "per_request_price": {"type": "number"},
             "input_price": {"type": "number"}, "cache_price": {"type": "number"}, "output_price": {"type": "number"},
             "channels": {"type": "array", "items": {"type": "string"}},
             "status": {"type": "boolean"}, "context_length": {"type": "integer"}, "max_tokens": {"type": "integer"},
             "support_vision": {"type": "boolean"}, "is_log": {"type": "boolean"},
-            "description": {"type": "string"}, "icon": {"type": "string"},
+            "description": {"type": "string"},
         }, "required": ["name"]},
         risk="L1", handler=update_model, preview=_update_model_preview,
     ))

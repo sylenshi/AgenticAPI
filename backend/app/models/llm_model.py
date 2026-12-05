@@ -34,7 +34,7 @@ class ModelsTable(BaseModel):
     upstream_name: Mapped[str | None] = mapped_column(
         String(128), default=None, comment="实际请求上游用的模型名，为空时用 name"
     )
-    label: Mapped[str] = mapped_column(String(128), nullable=False, comment="前端展示名称")
+    label: Mapped[str] = mapped_column(String(128), nullable=False, comment="模型标签（逗号分隔）")
     description: Mapped[str | None] = mapped_column(Text, comment="模型描述")
     is_request_mode: Mapped[bool] = mapped_column(
         Integer, nullable=False, default=0, comment="是否按次计费模式 0否 1是"
@@ -76,5 +76,5 @@ class ModelsTable(BaseModel):
         Integer, nullable=False, default=0, comment="是否支持视觉识图：0不支持 1支持"
     )
     icon: Mapped[str] = mapped_column(
-        String(255), nullable=False, default="", comment="模型图标"
+        String(255), nullable=False, default="", comment="模型图标（lobehub 图标 key 或图片链接）"
     )

@@ -22,7 +22,9 @@
                     <!-- 助手消息：模型身份行 + 左对齐白底气泡 -->
                     <div v-else class="assistant-block">
                         <div v-if="modelName" class="assistant-identity">
-                            <span class="assistant-avatar">{{ modelInitial }}</span>
+                            <span class="assistant-avatar">
+                                <LobeIcon :name="modelIcon" :fallback="modelName" :size="18"/>
+                            </span>
                             <span class="assistant-name">{{ modelName }}</span>
                             <span class="assistant-time">{{ formatClock(msg.createTime) }}</span>
                         </div>
@@ -98,6 +100,7 @@
 import {nextTick, ref, reactive, watch, computed, onMounted} from 'vue'
 import {Message} from '@arco-design/web-vue'
 import MarkdownIt from 'markdown-it'
+import LobeIcon from '@/components/common/LobeIcon.vue'
 import type {studioMessage} from '@/types'
 import ToolStatusBar from '@/components/agent/ToolStatusBar.vue'
 import ApprovalCard from '@/components/agent/ApprovalCard.vue'
@@ -109,7 +112,9 @@ const props = withDefaults(defineProps<{
     showRegenerate?: boolean
     /** 当前模型名：传入时显示模型身份行与用户时间戳（维护 Agent 页不传，保持原样） */
     modelName?: string
-}>(), {showRegenerate: true, modelName: ''})
+    /** 当前模型图标：仅工坊传入，用于助手头像品牌标识 */
+    modelIcon?: string
+}>(), {showRegenerate: true, modelName: '', modelIcon: ''})
 
 const emit = defineEmits<{
     regenerate: []
@@ -144,8 +149,7 @@ function renderMarkdown(text: string): string {
     }
 }
 
-/** ═══════════ 消息身份：模型名首字 / 时间戳 / 思维链体量 ═══════════ */
-const modelInitial = computed(() => (props.modelName.trim()[0] || '—').toUpperCase())
+/** ═══════════ 消息身份：时间戳 / 思维链体量 ═══════════ */
 
 function formatClock(timestamp: number): string {
     const d = new Date(timestamp)
@@ -306,11 +310,8 @@ onMounted(() => {
     width: 24px;
     height: 24px;
     border-radius: var(--radius-md);
-    background: var(--color-gray-100);
+    background: var(--color-violet-lighter);
     color: var(--color-text-secondary);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    font-weight: var(--font-medium);
 }
 
 .assistant-name {

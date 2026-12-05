@@ -14,10 +14,11 @@
           <a-input v-model="form.upstreamName" placeholder="实际请求上游用的模型名，为空则用模型名称"/>
         </a-form-item>
         <a-form-item label="模型分组">
-          <a-input v-model="form.modelGroup" placeholder="例如: OpenAI (字符串类型)"/>
+          <a-input v-model="form.modelGroup" placeholder="free / vip"/>
         </a-form-item>
         <a-form-item label="模型标签">
           <a-input v-model="form.label" placeholder="例如: 旗舰,对话 (字符串类型)"/>
+          <div class="field-hint">多个标签用英文或中文逗号分隔</div>
         </a-form-item>
         <a-form-item label="模型图标">
           <div class="icon-field">
@@ -140,6 +141,13 @@ withDefaults(defineProps<{
   margin-left: var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
+}
+
+.field-hint {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+  line-height: 1.5;
 }
 
 .switch-hint {

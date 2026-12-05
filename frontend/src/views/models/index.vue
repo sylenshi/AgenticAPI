@@ -4,8 +4,10 @@
 
 <template>
   <div class="models-page">
-    <!-- 【左侧筛选侧栏】搜索 / 分组 / 标签 / 能力筛选；管理员可在顶部添加模型 -->
+    <!-- 【左侧筛选侧栏】搜索 / 分组 / 标签 / 能力筛选 -->
     <ModelFilterAside
+        id="model-filter-aside"
+        ref="filterAsideRef"
         v-model:collapsed="filterCollapsed"
         v-model:sort-field="sortField"
         v-model:sort-order="sortOrder"
@@ -13,13 +15,12 @@
         v-model:group="filterState.group"
         v-model:labels="filterState.labels"
         v-model:vision-only="filterState.visionOnly"
-        :is-admin="userStore.isAdmin"
+        :is-narrow="isNarrow"
         :group-options="groupOptions"
         :label-options="labelOptions"
         :result-count="filteredModelNumber"
         :total-count="totalModelNumber"
-        @add="addModelDrawerVisible = true"
-        @close="filterCollapsed = true"
+        @close="closeFilters"
     />
 
     <!-- 抽屉遮罩：仅窄屏筛选面板以覆盖层形式出现时生效 -->
@@ -28,28 +29,45 @@
     <!-- 【右侧主内容】标题、筛选状态、卡片网格、翻页器 -->
     <div class="models-content">
       <header class="page-head models-head">
-        <h1>模型广场</h1>
-        <p class="page-head-desc">
-          本站已启用 <span class="models-count">{{ totalModelNumber }}</span> 个模型，含
-          <span class="models-count models-count-free">{{ freeModelNumber }}</span> 个免费模型
-        </p>
+        <div class="models-heading">
+          <div class="models-heading-copy">
+            <div class="models-eyebrow"><span></span>MODEL MARKETPLACE</div>
+            <h1>模型广场</h1>
+            <p class="page-head-desc">
+              本站已启用 <span class="models-count">{{ totalModelNumber }}</span> 个模型，含
+              <span class="models-count models-count-free">{{ freeModelNumber }}</span> 个免费模型
+            </p>
+          </div>
+          <a-button v-if="userStore.isAdmin" type="primary" @click="addModelDrawerVisible = true">
+            <template #icon><icon-plus/></template>
+            添加模型
+          </a-button>
+        </div>
       </header>
 
-      <!-- 筛选状态条：结果数 + 已选条件（可逐个清除）+ 筛选面板入口 -->
+      <!-- 筛选状态条：结果数与已选条件始终可见，侧栏收起也不丢失筛选上下文 -->
       <div class="models-toolbar">
-        <span class="toolbar-count">{{ filteredModelNumber }} 个结果</span>
-        <div class="active-chips">
-          <button v-for="chip in activeFilterChips" :key="chip.key" class="filter-chip"
-                  :title="`清除「${chip.label}」`" @click="chip.clear()">
-            {{ chip.label }} <span class="chip-x">×</span>
-          </button>
-          <span v-if="!activeFilterChips.length" class="chips-empty">未设置筛选条件</span>
+        <div class="toolbar-summary">
+          <span class="toolbar-count">{{ filteredModelNumber }} 个结果</span>
+          <span v-if="activeFilterCount" class="toolbar-active-count">{{ activeFilterCount }} 项筛选生效</span>
+          <span v-if="sortField !== 'name' || sortOrder !== 'asc'" class="toolbar-sort">{{ sortSummary }}</span>
         </div>
-        <button class="filter-entry" :class="{active: !filterCollapsed}"
-                @click="filterCollapsed = !filterCollapsed">
-          {{ filterCollapsed ? '展开筛选' : '收起筛选' }}
+        <div v-if="activeFilterChips.length" class="active-chips">
+          <a-tag v-for="chip in activeFilterChips" :key="chip.key" size="small" closable
+                 :title="`清除「${chip.label}」`" @close="chip.clear()">
+            {{ chip.label }}
+          </a-tag>
+          <a-button v-if="activeFilterCount > 1" class="clear-all-filters" type="text" size="mini" @click="clearAllFilters">
+            清除全部
+          </a-button>
+        </div>
+        <a-button id="filter-entry" class="filter-entry" type="outline" size="small"
+                  :aria-expanded="!filterCollapsed" aria-controls="model-filter-aside"
+                  @click="toggleFilters">
+          <template #icon><icon-filter/></template>
+          {{ filterCollapsed ? '展开筛选' : '筛选条件' }}
           <span v-if="activeFilterCount" class="filter-entry-count">{{ activeFilterCount }}</span>
-        </button>
+        </a-button>
       </div>
 
       <!-- 【页面主体】模型卡片网格 -->
@@ -97,7 +115,7 @@
 
 <script setup lang="ts">
 
-import {reactive, ref, computed, watch, onMounted, onBeforeUnmount} from 'vue'
+import {reactive, ref, computed, watch, nextTick, onMounted, onBeforeUnmount} from 'vue'
 import {Message} from '@arco-design/web-vue'
 import {addModel, updateModel, deleteModel} from '@/api/models'
 import {getErrorMessage} from '@/api/request'
@@ -133,8 +151,35 @@ const pageInfo = reactive({
   currentModelName: ""
 })
 
-// 侧栏折叠开关（桌面默认展开；窄屏由视口同步为收起）
-const filterCollapsed = ref(false)
+// 侧栏折叠开关：setup 阶段同步窄屏状态，避免首帧按桌面布局渲染后跳变
+const initialNarrow = typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
+const isNarrow = ref(initialNarrow)
+const filterCollapsed = ref(initialNarrow)
+const desktopCollapsed = ref(false)
+const filterAsideRef = ref<{ focusClose: () => void } | null>(null)
+let narrowQuery: MediaQueryList | null = null
+
+function focusFilterEntry() {
+  nextTick(() => document.getElementById('filter-entry')?.focus())
+}
+
+function closeFilters() {
+  filterCollapsed.value = true
+  focusFilterEntry()
+}
+
+function toggleFilters() {
+  if (filterCollapsed.value) {
+    filterCollapsed.value = false
+    if (isNarrow.value) nextTick(() => filterAsideRef.value?.focusClose())
+  } else {
+    closeFilters()
+  }
+}
+
+function handleEscape(e: KeyboardEvent) {
+  if (e.key === 'Escape' && isNarrow.value && !filterCollapsed.value) closeFilters()
+}
 
 // 筛选状态
 const filterState = reactive({
@@ -176,17 +221,25 @@ const activeFilterChips = computed(() => {
   return chips
 })
 
-/** ═══════════ 视口同步：窄屏把筛选侧栏改成抽屉 ═══════════ */
-const isNarrow = ref(false)
-let narrowQuery: MediaQueryList | null = null
-let viewportReady = false
+// 主内容区提供一键清空，侧栏收起时也不必重新展开
+function clearAllFilters() {
+  pageInfo.currentModelName = ''
+  filterState.group = 'all'
+  filterState.labels = []
+  filterState.visionOnly = false
+}
 
+/** ═══════════ 视口同步：窄屏临时收起，回到桌面恢复用户此前选择 ═══════════ */
 function syncViewport() {
   const narrow = narrowQuery?.matches ?? false
-  if (!viewportReady || narrow !== isNarrow.value) {
-    viewportReady = true
+  if (narrow !== isNarrow.value) {
+    if (narrow) {
+      desktopCollapsed.value = filterCollapsed.value
+      filterCollapsed.value = true
+    } else {
+      filterCollapsed.value = desktopCollapsed.value
+    }
     isNarrow.value = narrow
-    filterCollapsed.value = narrow
   }
 }
 
@@ -225,6 +278,18 @@ const labelOptions = computed(() => {
 
 const sortField = ref<modelSortField>('name')
 const sortOrder = ref<modelSortOrder>('asc')
+const sortFieldLabels: Record<modelSortField, string> = {
+  name: '名称',
+  inputPrice: '输入价格',
+  outputPrice: '输出价格',
+  cachePrice: '缓存价格',
+}
+const sortSummary = computed(() => {
+  const direction = sortField.value === 'name'
+      ? (sortOrder.value === 'asc' ? 'A → Z' : 'Z → A')
+      : (sortOrder.value === 'asc' ? '低 → 高' : '高 → 低')
+  return `${sortFieldLabels[sortField.value]} ${direction}`
+})
 
 // 取指定维度的价格；按次计费模型没有分维度价格，统一以每次价格参与排序
 function priceOf(m: modelInfoSchema, field: 'inputPrice' | 'outputPrice' | 'cachePrice'): number {
@@ -265,8 +330,9 @@ watch(filteredModelNumber, (total) => {
   }
 })
 
-// 任何筛选/搜索/排序变化时回到第一页（多数操作不改变总数，上面的 watch 不会触发）
+// 任何筛选/搜索/排序或每页数量变化时回到第一页
 watch([sortField, sortOrder, () => pageInfo.currentModelName,
+      () => pageInfo.currentPageSize,
       () => filterState.group, () => filterState.labels, () => filterState.visionOnly],
     () => {
       pageInfo.currentPageNum = 1
@@ -351,23 +417,26 @@ onMounted(() => {
   narrowQuery = window.matchMedia('(max-width: 768px)')
   syncViewport()
   narrowQuery.addEventListener('change', syncViewport)
+  document.addEventListener('keydown', handleEscape)
   channelList.loadTotalChannels()
 })
 
 onBeforeUnmount(() => {
   narrowQuery?.removeEventListener('change', syncViewport)
+  document.removeEventListener('keydown', handleEscape)
 })
 
 
 </script>
 
 <style scoped>
-/* ── 页面骨架：左筛选侧栏 + 右内容列，各自独立滚动 ── */
+/* ── 页面骨架：固定筛选侧栏 + 右侧内容区 ── */
 .models-page {
   display: flex;
   height: 100%;
   overflow: hidden;
   position: relative;
+  background: var(--color-bg-layout);
 }
 
 /* ── 右侧主内容列（滚动与内边距） ── */
@@ -376,24 +445,50 @@ onBeforeUnmount(() => {
   min-width: 0;
   height: 100%;
   overflow-y: auto;
-  padding: var(--space-5) var(--space-6) var(--space-6);
-  background: var(--color-bg-layout);
+  padding: var(--space-6);
 }
 
 /* ── 页面头：左对齐，与控制台其它页一致 ── */
 .models-head {
+  max-width: 1440px;
+  margin: 0 auto var(--space-4);
+}
+
+.models-heading {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  text-align: left;
-  margin-bottom: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.models-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.12em;
+  color: var(--color-primary);
+}
+
+.models-eyebrow span {
+  width: 16px;
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
 }
 
 .models-head h1 {
   margin: 0;
-  font-size: var(--text-page-title);
+  font-size: var(--text-2xl);
   font-weight: var(--font-semibold);
+  letter-spacing: -0.02em;
+}
+
+.models-head .page-head-desc {
+  margin: var(--space-2) 0 0;
 }
 
 .models-count {
@@ -405,21 +500,44 @@ onBeforeUnmount(() => {
   color: var(--color-success);
 }
 
-/* ── 筛选状态条 ── */
+/* ── 筛选状态条：轻量结果行，不再使用外层卡片 ── */
 .models-toolbar {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   flex-wrap: wrap;
-  padding: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-white);
+  max-width: 1440px;
+  min-height: 40px;
+  padding: 0 0 var(--space-3);
+  margin: 0 auto var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.toolbar-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
 }
 
 .toolbar-count {
-  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.toolbar-active-count {
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--color-border);
+  font-size: var(--text-xs);
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
+.toolbar-sort {
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--color-border);
   font-size: var(--text-xs);
   color: var(--color-text-muted);
   white-space: nowrap;
@@ -428,61 +546,33 @@ onBeforeUnmount(() => {
 .active-chips {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   flex-wrap: wrap;
   flex: 1;
   min-width: 0;
 }
 
-.chips-empty {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-.filter-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.active-chips :deep(.arco-tag) {
   max-width: 180px;
-  padding: 2px 6px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-subtle);
-  color: var(--color-text-secondary);
-  font-family: inherit;
-  font-size: var(--text-xs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
+  margin-right: 0;
 }
 
-.filter-chip:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-.chip-x {
+.clear-all-filters {
+  flex-shrink: 0;
   color: var(--color-text-muted);
+}
+
+.clear-all-filters:hover {
+  color: var(--color-primary);
 }
 
 .filter-entry {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--color-primary-lighter);
-  color: var(--color-primary);
-  font-family: inherit;
-  font-size: var(--text-xs);
-  white-space: nowrap;
-  cursor: pointer;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
-.filter-entry.active {
-  border-color: var(--color-primary-light);
+.filter-entry :deep(.arco-btn-icon) {
+  color: inherit;
 }
 
 .filter-entry-count {
@@ -492,14 +582,17 @@ onBeforeUnmount(() => {
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: 16px;
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 /* ── 卡片网格：不再写死 1076px 四列封顶，大屏自然增列、窄屏自然降列 ── */
 .model-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-4);
   max-width: 1440px;
   margin-left: auto;
   margin-right: auto;
@@ -509,7 +602,8 @@ onBeforeUnmount(() => {
 .models-pagination {
   display: flex;
   justify-content: center;
-  margin-top: var(--space-5);
+  max-width: 1440px;
+  margin: var(--space-5) auto 0;
 }
 
 .models-empty {
@@ -525,8 +619,17 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 768px) {
+  .models-page {
+    gap: 0;
+    padding: 0;
+  }
+
   .models-content {
     padding: var(--space-4);
+  }
+
+  .models-heading {
+    align-items: flex-start;
   }
 
   .models-head h1 {
@@ -537,8 +640,32 @@ onBeforeUnmount(() => {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .toolbar-summary {
+    flex-wrap: wrap;
+  }
+
   .filter-entry {
     margin-left: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .models-heading {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .models-toolbar {
+    align-items: flex-start;
+  }
+
+  .toolbar-summary {
+    width: 100%;
+  }
+
+  .active-chips {
+    flex-basis: 100%;
+    order: 3;
   }
 }
 </style>

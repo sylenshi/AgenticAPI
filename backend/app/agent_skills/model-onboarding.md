@@ -9,6 +9,9 @@ triggers: 新模型,上线模型,模型检查
 ## 检查步骤
 
 1. **配置核查**：`get_model_info`（指定新模型名），确认：
+   - `icon` 已填写，且为可用的 lobehub 图标 key 或 http(s) 图片链接；同类模型可先查全量列表参考；
+   - `label` 是逗号分隔的模型标签（如 `旗舰,对话`），不是模型展示名，不含分组名；
+   - `description` 能说明模型定位，`support_vision` 与上游能力一致；
    - 定价四项（输入/缓存/输出/按次）非零且量级与同类模型相当（明显偏离 10 倍以上要提醒）；
    - `model_group`（free/vip）与预期一致；
    - `context_length` / `max_tokens` 与上游规格匹配；

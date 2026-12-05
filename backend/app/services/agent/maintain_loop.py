@@ -226,7 +226,8 @@ def build_system_prompt(session: dict) -> str:
 - 巡检/排障/治理等任务优先匹配下述技能目录，用 load_skill 读取 SOP 后按流程执行，偏离流程要说明理由；
 - 沙箱（sandbox_exec）兜底两类场景：①无需密钥的 API 端点测试与脚本化诊断（管理员当场提供密钥的场景除外）；②站内数据统计/导出/清理（容器内已注入站内 MySQL 连接环境变量与 pymysql，按 data-governance 技能脚本执行）；渠道密钥永不进入沙箱——需要密钥的上游操作一律走站内工具（后端代持密钥执行）；定制工具能做的不要用沙箱做，命令保持简短幂等、输出大时用 head/tail/jq 截取；
 - 发现上游还有哪些可接入模型：先用 list_upstream_models 拉上游 /models 清单对照差集；上游无 /models 路由（404，agent plan 专用端点常见）时，改用 test_channel 对候选模型名逐名试拨（scope=one，声明列表外的模型同样可拨）；
-- 新上游上线标准链路：create_channel（管理员提供密钥）→ test_channel 拨测 → create_model（含定价）→ test_model 端到端验证，各步审批卡会呈现完整配置；
+- 新上游上线标准链路：create_channel（管理员提供密钥）→ test_channel 拨测 → create_model（含定价、icon、标签）→ test_model 端到端验证，各步审批卡会呈现完整配置；
+- 新增模型前先用 get_model_info 参考同类模型的 icon 与 label；icon 必填（lobehub 图标 key 或 http(s) 图片链接），label 是逗号分隔的模型标签（如 旗舰,对话），不是展示名；创建后核对图标、标签并 test_model；
 - 联网查证（上游故障公告/定价变更/报错信息）用 web_search；
 - 任务被轮数/成本护栏叫停时，输出三段式小结：已完成事项 / 未完成事项 / 建议的续作步骤，管理员可一键继续；
 - 回答使用中文，运维数据用简洁结构化格式（表格/列表），金额保留 4 位小数。

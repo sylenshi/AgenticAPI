@@ -1,8 +1,7 @@
 // 模型工坊接口封装
 //
 // 对话接口是 SSE 流式 + OpenAI 风格报文，与站内统一 {code, message, data} 格式不同，
-// 因此不走 axios 封装，改用 fetch 手动携带 Bearer 令牌并逐行解析 SSE；
-// 语音识别是普通 JSON 接口，直接复用统一 axios 实例。
+// 因此不走 axios 封装，改用 fetch 手动携带 Bearer 令牌并逐行解析 SSE。
 import request, {API_BASE} from './request'
 import {useUserStore} from '@/stores/user'
 
@@ -21,10 +20,6 @@ export interface studioChatMessage {
 export interface studioChatBody {
     model: string
     messages: studioChatMessage[]
-    temperature?: number
-    top_p?: number
-    max_tokens?: number
-    system_prompt?: string
     enable_search?: boolean
 }
 
@@ -162,11 +157,6 @@ export async function streamStudioChat(
         }
         callbacks.onError?.('连接中断，请重试')
     }
-}
-
-/** POST /studio/asr：录音 base64 交给后端代理 ASR，返回识别文本 */
-export function studioAsr(audio: string, format: string) {
-    return request.post<{ text: string }>('/studio/asr', {audio, format})
 }
 
 /** POST /studio/title：把首条用户消息概括为短标题，响应带来源标记便于排查兜底 */

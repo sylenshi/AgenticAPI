@@ -1,4 +1,4 @@
-// 模型工坊相关类型（会话与参数只存浏览器 localStorage，不上服务端）
+// 模型工坊相关类型（会话与模型选择只存浏览器 localStorage，不上服务端）
 
 import type {agentConfirmState, agentToolEvent} from './agent'
 
@@ -49,24 +49,9 @@ export interface studioMessage {
 export interface studioSession {
     id: string
     title: string
-    /** 最近一次生成使用的模型（展示用，实际发送取参数面板当前选择的模型） */
+    /** 最近一次生成使用的模型（展示用，实际发送取工坊当前选择的模型） */
     modelName: string
     messages: studioMessage[]
     createTime: number
     updateTime: number
-}
-
-/** 参数面板的模型参数（随登录用户持久化到 localStorage） */
-export interface studioParams {
-    systemPrompt: string
-    temperature: number
-    topP: number
-    maxTokens: number
-}
-
-export const DEFAULT_STUDIO_PARAMS: studioParams = {
-    systemPrompt: '',
-    temperature: 1.0,
-    topP: 1.0,
-    maxTokens: 4096,
 }

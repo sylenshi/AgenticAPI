@@ -1,6 +1,6 @@
 /* 模型工坊会话状态管理
  *
- * 会话 / 消息 / 参数全部持久化在浏览器 localStorage（按用户 id 隔离），不上服务端：
+ * 会话 / 消息 / 模型选择全部持久化在浏览器 localStorage（按用户 id 隔离），不上服务端：
  * - 刷新页面后会话从 localStorage 恢复
  * - 登录用户变化（登录 / 登出 / 切账号）时整体重载对应桶
  * - 流式生成期间消息高频更新，落盘做 500ms 防抖，避免阻塞主线程
@@ -8,8 +8,7 @@
 import {defineStore} from 'pinia'
 import {ref, computed, watch} from 'vue'
 import {useUserStore} from './user'
-import type {studioImage, studioMessage, studioSession, studioParams} from '@/types'
-import {DEFAULT_STUDIO_PARAMS} from '@/types'
+import type {studioImage, studioMessage, studioSession} from '@/types'
 import {studioTitle} from '@/api/studio'
 
 // 会话数量上限（超出丢弃最旧的）
@@ -23,6 +22,7 @@ export function genStudioId(): string {
 }
 
 function storageKey(kind: 'sessions' | 'params', userId: number | string): string {
+    // 沿用旧 params key，兼容已保存的模型选择；高级参数不再读取或写入
     return `agenticapi_studio_${kind}_${userId}`
 }
 
@@ -31,9 +31,8 @@ export const useStudioStore = defineStore('studio', () => {
 
     const sessions = ref<studioSession[]>([])
     const currentSessionId = ref('')
-    /** 参数面板当前选择的模型（随参数一起持久化） */
+    /** 工坊当前选择的模型（单独持久化） */
     const selectedModelName = ref('')
-    const params = ref<studioParams>({...DEFAULT_STUDIO_PARAMS})
     /** 输入框联网搜索开关 */
     const enableSearch = ref(false)
     /** 是否正在流式生成 */
@@ -58,14 +57,14 @@ export const useStudioStore = defineStore('studio', () => {
         }
     }
 
-    function persistParams() {
+    function persistModel() {
         try {
             localStorage.setItem(
                 storageKey('params', currentUserId),
-                JSON.stringify({model: selectedModelName.value, ...params.value}),
+                JSON.stringify({model: selectedModelName.value}),
             )
         } catch (err) {
-            console.warn('工坊参数保存失败:', err)
+            console.warn('工坊模型选择保存失败:', err)
         }
     }
 
@@ -109,16 +108,14 @@ export const useStudioStore = defineStore('studio', () => {
             : (sessions.value[0]?.id || '')
     }
 
-    /** 从 localStorage 重读当前用户的参数桶 */
-    function reloadParams() {
+    /** 从 localStorage 重读当前用户的模型选择（沿用旧 params key） */
+    function reloadModel() {
         try {
-            const rawParams = localStorage.getItem(storageKey('params', currentUserId))
-            const parsed = rawParams ? JSON.parse(rawParams) : {}
+            const raw = localStorage.getItem(storageKey('params', currentUserId))
+            const parsed = raw ? JSON.parse(raw) : {}
             selectedModelName.value = typeof parsed.model === 'string' ? parsed.model : ''
-            params.value = {...DEFAULT_STUDIO_PARAMS, ...parsed}
         } catch {
             selectedModelName.value = ''
-            params.value = {...DEFAULT_STUDIO_PARAMS}
         }
     }
 
@@ -129,13 +126,13 @@ export const useStudioStore = defineStore('studio', () => {
         cancelPendingSave()
         currentUserId = userId
         reloadSessions()
-        reloadParams()
+        reloadModel()
     }
 
     // 跟随登录态自动换桶（App 启动拉到 userInfo、登录 / 登出时触发）
     watch(() => userStore.userInfo?.id, reloadForUser, {immediate: true})
 
-    // 多标签页同步：他页写入会话/参数桶时本页重读（storage 事件只在他页触发，本页写入不会收到）
+    // 多标签页同步：他页写入会话/模型选择桶时本页重读（storage 事件只在他页触发，本页写入不会收到）
     // 本页正在流式生成时不采纳，避免生成中的本地状态被覆盖
     window.addEventListener('storage', (e) => {
         if (isStreaming.value || !e.key) return
@@ -143,7 +140,7 @@ export const useStudioStore = defineStore('studio', () => {
             cancelPendingSave()
             reloadSessions()
         } else if (e.key === storageKey('params', currentUserId)) {
-            reloadParams()
+            reloadModel()
         }
     })
 
@@ -313,7 +310,6 @@ export const useStudioStore = defineStore('studio', () => {
         sessions,
         currentSessionId,
         selectedModelName,
-        params,
         enableSearch,
         isStreaming,
         currentSession,
@@ -332,7 +328,7 @@ export const useStudioStore = defineStore('studio', () => {
         setLastAssistantError,
         removeLastAssistant,
         // 持久化
-        persistParams,
+        persistModel,
         flushSave,
         reloadForUser,
     }

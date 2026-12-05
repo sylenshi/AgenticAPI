@@ -103,7 +103,7 @@ def truncate_result(result: Any) -> str:
 
     # 列表型明细截断：保留前 3 后 2 条 + 计数说明（报错结论通常在末尾，尾部优先保留）
     if isinstance(result, dict):
-        for key in ("results", "failures", "list", "items"):
+        for key in ("results", "failures", "list", "items", "models"):
             value = result.get(key)
             if isinstance(value, list) and len(value) > 5:
                 head, tail = value[:3], value[-2:]

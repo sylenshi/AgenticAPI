@@ -163,7 +163,7 @@
   --layout-header-height: 56px;
   --layout-sidebar-width: 176px;  /* 原 120px，菜单文字不再拥挤 */
   /* 工坊内容轴：欢迎页 / 消息列 / 输入区三处共用的限宽，避免大屏拉出大片空白 */
-  --layout-studio-content: 720px;
+  --layout-studio-content: 760px;
   /* 两页左侧面板统一宽度（工坊会话侧栏 / 广场筛选侧栏），中屏收窄一档 */
   --layout-panel-aside: 240px;
   --layout-panel-aside-compact: 220px;

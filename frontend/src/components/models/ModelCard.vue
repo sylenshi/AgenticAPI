@@ -5,7 +5,7 @@
     <!-- 卡片头：图标 + 名称与标签 + 操作 -->
     <div class="model-card-head">
       <div class="model-icon-box">
-        <LobeIcon :name="model.icon" :fallback="model.name" :size="30"/>
+        <LobeIcon :name="model.icon" :fallback="model.name" :size="32"/>
       </div>
 
       <div class="model-title-wrap">
@@ -167,21 +167,22 @@ async function handleProbe() {
 .model-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  min-height: 196px;
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-3) var(--space-3) var(--space-3);
-  transition: border-color var(--transition-base), box-shadow var(--transition-base),
-  transform var(--transition-base);
+  border-radius: var(--radius-xl);
+  padding: var(--space-4);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
 }
 
-/* 悬停只提亮描边，去掉上浮与营销式大阴影 */
+/* 悬停只提亮描边与轻阴影，不改变卡片位置 */
 .model-card:hover {
   border-color: var(--color-primary-light);
   box-shadow: var(--shadow-sm);
 }
 
-/* 置顶模型：一条细脊线 + 名称旁小字标记，替代整卡金色渐变与浮空胶囊角标 */
+/* 置顶模型：一条细脊线 + 名称旁金色小字标记 */
 .model-card.is-pin {
   border-color: var(--color-border);
   border-left: 2px solid var(--color-gold);
@@ -195,19 +196,20 @@ async function handleProbe() {
 /* 卡片头 */
 .model-card-head {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  align-items: flex-start;
+  gap: var(--space-3);
 }
 
 .model-icon-box {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-md);
-  background-color: var(--color-gray-100);
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background-color: var(--color-gray-50);
+  border: 1px solid var(--color-border-subtle);
 }
 
 .model-title-wrap {
@@ -236,10 +238,11 @@ async function handleProbe() {
 .pin-mark {
   flex-shrink: 0;
   padding: 0 4px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gold);
   border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  background: var(--color-gold-lighter);
+  color: var(--color-warning);
+  font-size: var(--text-2xs);
   line-height: 16px;
 }
 
@@ -254,7 +257,8 @@ async function handleProbe() {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  margin-right: -4px;
+  margin: -4px -4px 0 0;
+  color: var(--color-text-muted);
 }
 
 /* 拨测按钮结果反馈：成功短暂变绿、失败短暂变红（默认继承中性文字色） */
@@ -266,15 +270,17 @@ async function handleProbe() {
   color: var(--color-error);
 }
 
-/* 价格区 */
-/* 价格区去掉灰底块，用一条细分隔线把「名称层」与「数据层」分开 */
+/* 价格区：浅灰信息面板，让三档价格形成稳定数据列 */
 .model-price {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-1);
-  margin-top: var(--space-3);
-  padding: var(--space-2) 0 0;
-  border-top: 1px solid var(--color-border);
+  align-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-gray-50);
   flex: 1;
 }
 
@@ -293,8 +299,8 @@ async function handleProbe() {
 /* 价格数字是卡片次焦点：14–16px 等宽，标签退回 12px 灰色 */
 .price-item-value {
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: var(--font-medium);
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
@@ -317,7 +323,10 @@ async function handleProbe() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: var(--space-2);
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .model-features {
@@ -339,11 +348,6 @@ async function handleProbe() {
   height: 5px;
   border-radius: 50%;
   background: var(--color-primary);
-}
-
-.model-feature-pin {
-  color: var(--color-warning);
-  border-color: var(--color-warning);
 }
 
 .model-feature-off {

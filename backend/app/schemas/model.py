@@ -13,7 +13,8 @@ class ModelSchema(BaseModel):
     # 基础信息
     name: str | None = Field(default=None, alias="name")
     upstream_name: str | None = Field(default=None, alias="upstreamName")
-    label: str | None = Field(default=None, alias="label")
+    label: str | None = Field(default=None, alias="label", max_length=128,
+                              description="模型标签，多个标签用英文或中文逗号分隔")
     description: str | None = Field(default=None, alias="description")
     model_group: str | None = Field(default=None, alias="modelGroup")
 
@@ -32,4 +33,5 @@ class ModelSchema(BaseModel):
     context_length: int | None = Field(default=None, alias="contextLength")
     max_tokens: int | None = Field(default=None, alias="maxTokens")
     support_vision: bool | None = Field(default=None, alias="supportVision")
-    icon: str = Field(default="", alias="icon")
+    icon: str = Field(default="", alias="icon", max_length=255,
+                      description="lobehub 图标 key 或 http(s) 图片链接")

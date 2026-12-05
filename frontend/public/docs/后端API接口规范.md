@@ -392,36 +392,14 @@ if await channel_crud.get_id_by_name(db, channel_name):
       ]
     }
   ],
-  "stream": true,
-  "temperature": 1.0,
-  "top_p": 1.0,
-  "max_tokens": 4096,
-  "system_prompt": "你是一个严谨的助手",
   "enable_search": false
 }
 ```
 
-- 仅支持流式（`stream` 强制为 true），成功返回 `text/event-stream`（透传上游 SSE chunk，末尾 `data: [DONE]`）；
-- `system_prompt` 由后端拼到消息头；空消息会被过滤；`enable_search` 时注入 `web_search` function tool 透传上游（不支持
+- 仅支持流式（服务端强制 `stream=true`），成功返回 `text/event-stream`（透传上游 SSE chunk，末尾 `data: [DONE]`）；
+- 空消息会被过滤；`enable_search` 时注入 `web_search` function tool 透传上游（不支持
   tools 的渠道返回 400/422 时自动剥掉 tools 降级重试一次）；
 - 失败返回 OpenAI 格式 `{"error": {message, type, code}}`（401 未登录 / 403 分组无权限 / 404 模型不存在 / 502 渠道全失败）。
-
-#### POST /studio/asr（需登录，统一响应格式）
-
-语音转文本，代理阶跃星辰 `stepaudio-2.5-asr`。请求体 `{ "audio": "<base64>", "format": "ogg" }`（`format` 可选 mp3/ogg 等，默认
-mp3），成功返回：
-
-```json
-{
-  "code": 200,
-  "message": "语音识别成功",
-  "data": {
-    "text": "识别出的文本"
-  }
-}
-```
-
-未在后端 `.env` 配置 `STEPFUN_API_KEY` 时返回 503「语音服务未配置」；上游异常返回 502。
 
 #### POST /studio/title（需登录，统一响应格式）
 
