@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Naive UI 迁移第 1 期 · 视觉样稿索引</title>
+  <script id="auto-designer-preview-contract" type="application/json">
+    {
+      "artifactRole": "web-page",
+      "authoringViewport": { "width": 1440, "height": 900 },
+      "deviceAdaptation": { "enabled": true, "strategy": "responsive", "supportedDevices": ["desktop", "tablet", "mobile"] },
+      "breakpoints": { "mobileMax": 767, "tabletMin": 768, "tabletMax": 1023, "desktopMin": 1024 },
+      "defaultDevice": "canvas"
+    }
+  </script>
+  <link rel="stylesheet" href="assets/tokens.css" />
+  <link rel="stylesheet" href="assets/prototype.css" />
+  <link rel="stylesheet" href="assets/index.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="AgenticAPI 视觉样稿首页">
+        <img class="brand-logo" src="assets/logo-icon.png" alt="" />
+        <span>Agentic<span class="brand-accent">API</span></span>
+      </a>
+      <nav class="main-nav" aria-label="样稿导航">
+        <a class="nav-link active" href="index.html">迁移第 1 期</a>
+        <a class="nav-link" href="home.html">首页</a>
+        <a class="nav-link" href="models.html">模型广场</a>
+        <a class="nav-link" href="dashboard.html">控制台</a>
+      </nav>
+      <div class="header-actions">
+        <span class="tag tag-info">Naive UI · 设计基线</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="preview-hero" data-od-id="preview-hero">
+      <div class="container preview-hero-grid">
+        <div>
+          <p class="eyebrow">Phase 01 · Visual Direction</p>
+          <h1 class="preview-title">浅色专业控制台<br />视觉与迁移基线</h1>
+          <p class="preview-lead">沿用 AgenticAPI 现有品牌蓝、字体角色和紧凑密度，把 Arco 的视觉语言转译为 Naive UI 主题规格。三个代表性页面样稿用于确认方向，不接入运行时组件库。</p>
+          <div class="preview-actions">
+            <a class="btn btn-primary" href="home.html">打开首页样稿 <span data-icon="arrow-right"></span></a>
+            <a class="btn btn-secondary" href="../component-mapping.md">查看组件映射</a>
+          </div>
+          <p class="preview-note">所有金额、模型名称和调用数据均为样稿演示数据。</p>
+        </div>
+        <div class="preview-board" aria-hidden="true">
+          <div class="preview-window w1">
+            <div class="preview-window-bar"><span class="preview-window-dot"></span><span class="preview-window-dot"></span><span class="preview-window-dot"></span></div>
+            <div class="preview-window-main">
+              <div class="preview-mini-hero">AgenticAPI</div>
+              <div class="preview-mini-grid">
+                <div class="preview-mini-card"><div class="preview-mini-line short"></div><div class="preview-mini-line"></div></div>
+                <div class="preview-mini-card"><div class="preview-mini-line short"></div><div class="preview-mini-line"></div></div>
+                <div class="preview-mini-card"><div class="preview-mini-line short"></div><div class="preview-mini-line"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="preview-window w2">
+            <div class="preview-window-bar"><span class="preview-window-dot"></span><span class="preview-window-dot"></span><span class="preview-window-dot"></span></div>
+            <div class="preview-window-main">
+              <div class="preview-mini-grid">
+                <div class="preview-mini-card"><div class="preview-mini-line short"></div><div class="preview-mini-line"></div></div>
+                <div class="preview-mini-card"><div class="preview-mini-line short"></div><div class="preview-mini-line"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-section" data-od-id="page-previews">
+      <div class="container">
+        <div class="preview-section-head">
+          <div>
+            <p class="eyebrow">Representative Pages</p>
+            <h2 class="section-title">三个代表页面</h2>
+          </div>
+          <p class="muted">点击卡片打开独立样稿</p>
+        </div>
+        <div class="grid-3">
+          <a class="card preview-card-link" href="home.html">
+            <div class="preview-thumb preview-thumb-home">
+              <div class="preview-thumb-home-title">由 Agent 自主运营维护的<br />新一代智能 API 中转站</div>
+            </div>
+            <div class="preview-card-body">
+              <h3>首页</h3>
+              <p>品牌 Hero、产品分屏和真实界面模拟，确认 Naive 迁移后的品牌表达。</p>
+              <div class="preview-card-meta"><span>1440 / 768 / 390</span><span data-icon="arrow-right"></span></div>
+            </div>
+          </a>
+          <a class="card preview-card-link" href="models.html">
+            <div class="preview-thumb preview-thumb-models">
+              <div class="preview-thumb-sidebar"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div></div>
+              <div class="preview-thumb-content">
+                <div class="preview-thumb-model"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div></div>
+                <div class="preview-thumb-model"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div></div>
+                <div class="preview-thumb-model"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div></div>
+                <div class="preview-thumb-model"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div></div>
+              </div>
+            </div>
+            <div class="preview-card-body">
+              <h3>模型广场</h3>
+              <p>筛选侧栏、模型卡片、筛选 chip、分页与详情抽屉的完整编排。</p>
+              <div class="preview-card-meta"><span>含状态预览</span><span data-icon="arrow-right"></span></div>
+            </div>
+          </a>
+          <a class="card preview-card-link" href="dashboard.html">
+            <div class="preview-thumb preview-thumb-dashboard">
+              <div class="preview-thumb-sidebar"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div></div>
+              <div class="preview-thumb-content" style="display:block">
+                <div class="preview-thumb-stats"><div class="preview-thumb-stat"></div><div class="preview-thumb-stat"></div><div class="preview-thumb-stat"></div></div>
+                <div class="skeleton skeleton-card" style="margin-top:8px"><div class="skeleton skeleton-line skeleton-title"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line skeleton-short"></div></div>
+              </div>
+            </div>
+            <div class="preview-card-body">
+              <h3>控制台</h3>
+              <p>侧边导航、概览统计、资料表单与紧凑表格密度。</p>
+              <div class="preview-card-meta"><span>含状态预览</span><span data-icon="arrow-right"></span></div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-section" data-od-id="tokens">
+      <div class="container">
+        <div class="preview-section-head">
+          <div>
+            <p class="eyebrow">Design Tokens</p>
+            <h2 class="section-title">令牌与字体</h2>
+          </div>
+          <a class="btn btn-ghost btn-sm" href="../visual-direction.md">查看完整主题规格 <span data-icon="open"></span></a>
+        </div>
+        <div class="token-grid">
+          <div class="token-swatch"><div class="token-color" style="background:var(--color-primary)"></div><div class="token-label">品牌蓝<br /><span class="token-value">#165dff</span></div></div>
+          <div class="token-swatch"><div class="token-color" style="background:var(--color-bg)"></div><div class="token-label">页面灰底<br /><span class="token-value">#f5f7fa</span></div></div>
+          <div class="token-swatch"><div class="token-color" style="background:var(--color-surface);border-bottom:1px solid var(--color-border)"></div><div class="token-label">卡片白底<br /><span class="token-value">#ffffff</span></div></div>
+          <div class="token-swatch"><div class="token-color" style="background:var(--color-success)"></div><div class="token-label">成功<br /><span class="token-value">#00b42a</span></div></div>
+          <div class="token-swatch"><div class="token-color" style="background:var(--color-warning)"></div><div class="token-label">警告<br /><span class="token-value">#ff7d00</span></div></div>
+          <div class="token-swatch"><div class="token-color" style="background:var(--color-error)"></div><div class="token-label">错误<br /><span class="token-value">#f53f3f</span></div></div>
+        </div>
+        <div class="card card-pad" style="margin-top:20px">
+          <div class="type-spec"><span class="muted mono">display</span><span class="type-sample display">AgenticAPI · 品牌与首页标题</span></div>
+          <div class="type-spec"><span class="muted mono">sans</span><span class="type-sample">控制台正文、表单与表格 · 13–16px</span></div>
+          <div class="type-spec"><span class="muted mono">mono</span><span class="type-sample mono">¥128.40 · 8.42M · sk-****</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-section" data-od-id="components">
+      <div class="container">
+        <div class="preview-section-head">
+          <div>
+            <p class="eyebrow">Component Language</p>
+            <h2 class="section-title">公共组件状态</h2>
+          </div>
+          <p class="muted">对应第 2 期 Naive 主题覆盖</p>
+        </div>
+        <div class="component-grid">
+          <div class="card component-panel">
+            <h3>按钮与操作</h3>
+            <div class="component-row">
+              <button class="btn btn-primary" type="button">保存配置</button>
+              <button class="btn btn-secondary" type="button">取消</button>
+              <button class="btn btn-ghost" type="button">查看详情</button>
+            </div>
+            <div class="component-row">
+              <button class="btn btn-danger btn-sm" type="button">删除模型</button>
+              <button class="btn btn-secondary btn-sm" type="button" disabled>提交中…</button>
+              <button class="icon-btn" type="button" aria-label="复制"><span data-icon="copy"></span></button>
+            </div>
+          </div>
+          <div class="card component-panel">
+            <h3>表单与校验</h3>
+            <div class="field">
+              <label class="field-label" for="demo-name">模型名称</label>
+              <input class="input" id="demo-name" value="step-3.7-flash" />
+              <span class="field-hint">名称保存后不可重复。</span>
+            </div>
+            <div class="field" style="margin-top:12px">
+              <label class="field-label" for="demo-channel">上游渠道</label>
+              <input class="input" id="demo-channel" value="" aria-invalid="true" aria-describedby="demo-channel-error" />
+              <span class="field-error" id="demo-channel-error"><span data-icon="alert" data-icon-size="14"></span>请选择上游渠道</span>
+            </div>
+          </div>
+          <div class="card component-panel">
+            <h3>标签与状态</h3>
+            <div class="component-row">
+              <span class="tag tag-success"><span class="dot dot-success"></span>已启用</span>
+              <span class="tag tag-warning"><span class="dot dot-warning"></span>待配置</span>
+              <span class="tag tag-error"><span class="dot dot-error"></span>已停用</span>
+              <span class="tag tag-info">VIP</span>
+              <span class="tag tag-violet">视觉</span>
+            </div>
+            <div class="component-row" style="margin-top:14px">
+              <button class="switch" type="button" role="switch" aria-checked="true" aria-label="启用模型"></button>
+              <span class="secondary">接收新调用</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-section" data-od-id="states">
+      <div class="container">
+        <div class="preview-section-head">
+          <div>
+            <p class="eyebrow">State Coverage</p>
+            <h2 class="section-title">加载、空态与错误</h2>
+          </div>
+        </div>
+        <div class="state-grid">
+          <div class="card state-panel">
+            <h3>Loading · 骨架屏</h3>
+            <div class="skeleton-card">
+              <div class="skeleton skeleton-line skeleton-title"></div>
+              <div class="skeleton skeleton-line"></div>
+              <div class="skeleton skeleton-line skeleton-short"></div>
+              <div class="skeleton skeleton-line skeleton-tiny"></div>
+            </div>
+          </div>
+          <div class="card state-panel">
+            <h3>Empty · 无匹配结果</h3>
+            <div class="empty-state" style="padding:28px 18px">
+              <div class="empty-icon"><span data-icon="search" data-icon-size="22"></span></div>
+              <h3>没有匹配的模型</h3>
+              <p>试试更短的关键词，或清除分组与能力筛选。</p>
+              <button class="btn btn-secondary btn-sm" type="button">清除全部筛选</button>
+            </div>
+          </div>
+          <div class="card state-panel">
+            <h3>Error · 请求失败</h3>
+            <div class="alert alert-error" role="alert">
+              <span data-icon="alert"></span>
+              <div><strong>模型列表加载失败</strong><br />网络连接中断，已保留当前筛选条件。</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" type="button" style="margin-top:12px"><span data-icon="refresh"></span>重新加载</button>
+          </div>
+          <div class="card state-panel">
+            <h3>Success · 操作反馈</h3>
+            <div class="alert alert-success" role="status">
+              <span data-icon="check"></span>
+              <div><strong>配置已保存</strong><br />模型将在下一次请求时使用新渠道。</div>
+            </div>
+            <button class="btn btn-primary btn-sm" type="button" style="margin-top:12px" onclick="Prototype.showToast('配置已保存')">预览轻提示</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <div class="container page-footer-inner">
+      <span>AgenticAPI · Naive UI 迁移第 1 期</span>
+      <span class="mono">2026-12-06 · 演示数据</span>
+    </div>
+  </footer>
+
+  <script src="assets/prototype.js"></script>
+</body>
+</html>

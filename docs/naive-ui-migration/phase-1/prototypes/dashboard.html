@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>控制台视觉样稿 · AgenticAPI</title>
+  <script id="auto-designer-preview-contract" type="application/json">
+    {
+      "artifactRole": "web-page",
+      "authoringViewport": { "width": 1440, "height": 900 },
+      "deviceAdaptation": { "enabled": true, "strategy": "responsive", "supportedDevices": ["desktop", "tablet", "mobile"] },
+      "breakpoints": { "mobileMax": 767, "tabletMin": 768, "tabletMax": 1023, "desktopMin": 1024 },
+      "defaultDevice": "canvas"
+    }
+  </script>
+  <link rel="stylesheet" href="assets/tokens.css" />
+  <link rel="stylesheet" href="assets/prototype.css" />
+  <link rel="stylesheet" href="assets/dashboard.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <a class="brand" href="home.html" aria-label="AgenticAPI 首页">
+        <img class="brand-logo" src="assets/logo-icon.png" alt="" />
+        <span>Agentic<span class="brand-accent">API</span></span>
+      </a>
+      <nav class="main-nav" aria-label="主导航">
+        <a class="nav-link" href="home.html">首页</a>
+        <a class="nav-link" href="models.html">模型广场</a>
+        <a class="nav-link" href="home.html#studio">模型工坊</a>
+        <a class="nav-link" href="home.html#monitor">监控面板</a>
+        <a class="nav-link active" href="dashboard.html">控制台</a>
+      </nav>
+      <div class="header-actions">
+        <button class="user-entry" type="button" onclick="Prototype.showToast('用户菜单为交互演示')" aria-label="打开用户菜单">
+          <span class="avatar">E</span><span class="user-name">Enhao</span><span data-icon="chevron-down" data-icon-size="14"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-layout">
+    <aside class="dashboard-sidebar">
+      <div class="sidebar-title">控制台</div>
+      <nav class="sidebar-nav" aria-label="控制台导航">
+        <a class="sidebar-link active" href="#overview" data-view="overview"><span data-icon="grid"></span><span>概览</span></a>
+        <a class="sidebar-link" href="#keys" data-view="keys"><span data-icon="key"></span><span>密钥</span></a>
+        <a class="sidebar-link" href="#channels" data-view="channels"><span data-icon="swap"></span><span>渠道</span></a>
+        <a class="sidebar-link" href="#operations" data-view="operations"><span data-icon="desktop"></span><span>运营</span></a>
+        <a class="sidebar-link" href="#users" data-view="users"><span data-icon="users"></span><span>用户</span></a>
+        <a class="sidebar-link" href="#redeem" data-view="redeem"><span data-icon="gift"></span><span>兑换</span></a>
+        <a class="sidebar-link" href="#settings" data-view="settings"><span data-icon="settings"></span><span>设置</span></a>
+        <a class="sidebar-link" href="#agent" data-view="agent"><span data-icon="cpu"></span><span>Agent</span></a>
+      </nav>
+    </aside>
+
+    <section class="dashboard-main">
+      <div class="dashboard-content">
+        <div class="dashboard-topline">
+          <div class="dashboard-tabs" role="tablist" aria-label="控制台预览页面">
+            <button class="dashboard-tab" type="button" role="tab" data-view="overview" aria-selected="true">概览</button>
+            <button class="dashboard-tab" type="button" role="tab" data-view="keys" aria-selected="false">密钥管理</button>
+          </div>
+          <div class="state-switcher" aria-label="状态预览">
+            <button type="button" data-state="normal" aria-pressed="true">正常</button>
+            <button type="button" data-state="loading" aria-pressed="false">加载</button>
+            <button type="button" data-state="empty" aria-pressed="false">空态</button>
+            <button type="button" data-state="error" aria-pressed="false">错误</button>
+          </div>
+        </div>
+
+        <div class="dashboard-panel" id="overview-panel" data-state="normal">
+          <div class="state-normal">
+            <header class="page-head">
+              <div><h1 class="page-title">概览</h1><p class="page-desc">账户资产、基本资料与充值入口。</p></div>
+              <span class="tag tag-info">管理员</span>
+            </header>
+
+            <div class="stat-cards">
+              <article class="stat-card green"><div class="stat-label">账户余额（元）</div><div class="stat-value">128.40</div></article>
+              <article class="stat-card orange"><div class="stat-label">累计消费（元）</div><div class="stat-value">76.52</div></article>
+              <article class="stat-card violet"><div class="stat-label">用户分组</div><div class="stat-value group-value">vip <span class="tag tag-info">管理员</span></div></article>
+            </div>
+
+            <div class="overview-grid">
+              <div>
+                <section class="card overview-card">
+                  <div class="card-head"><h2>基本信息</h2><button class="btn btn-ghost btn-sm" type="button" onclick="Prototype.showToast('用户信息已刷新')"><span data-icon="refresh"></span>刷新</button></div>
+                  <dl class="descriptions">
+                    <div class="description-item"><dt>用户名</dt><dd>enhao</dd></div>
+                    <div class="description-item"><dt>分组</dt><dd>vip</dd></div>
+                    <div class="description-item"><dt>注册时间</dt><dd class="mono">2026-01-12 09:30</dd></div>
+                    <div class="description-item"><dt>最后登录</dt><dd class="mono">2026-12-06 10:42</dd></div>
+                  </dl>
+                </section>
+
+                <section class="card overview-card">
+                  <div class="card-head"><h2>修改资料</h2></div>
+                  <form class="profile-form" onsubmit="return saveProfile(event)">
+                    <div class="profile-form-row">
+                      <div class="field"><label class="field-label" for="nickname">昵称</label><input class="input" id="nickname" value="Enhao" maxlength="50" /><span class="field-hint">显示在导航栏和用户菜单中。</span></div>
+                      <div class="field"><label class="field-label" for="phone">手机号</label><input class="input" id="phone" value="" maxlength="20" placeholder="选填" /></div>
+                    </div>
+                    <div class="form-actions"><button class="btn btn-primary" id="save-profile" type="submit"><span data-icon="save"></span>保存资料</button><span class="field-hint">保存后立即同步到导航栏。</span></div>
+                  </form>
+                </section>
+              </div>
+
+              <aside class="card overview-card redeem-card">
+                <div class="redeem-icon"><span data-icon="gift" data-icon-size="20"></span></div>
+                <div class="card-head"><h2>余额充值</h2></div>
+                <p>余额用于调用中转接口时按量计费。输入、缓存、输出 token 分别计价，可在模型广场查看具体价格。</p>
+                <button class="btn btn-primary" type="button" onclick="Prototype.showToast('兑换页面为交互演示')">去兑换 <span data-icon="arrow-right"></span></button>
+              </aside>
+            </div>
+          </div>
+
+          <div class="dashboard-state loading-state" aria-live="polite">
+            <div class="dashboard-loading">
+              <div class="dashboard-loading-stats"><div class="dashboard-loading-stat"><div class="skeleton skeleton-line skeleton-short"></div><div class="skeleton skeleton-line skeleton-title" style="margin-top:16px"></div></div><div class="dashboard-loading-stat"><div class="skeleton skeleton-line skeleton-short"></div><div class="skeleton skeleton-line skeleton-title" style="margin-top:16px"></div></div><div class="dashboard-loading-stat"><div class="skeleton skeleton-line skeleton-short"></div><div class="skeleton skeleton-line skeleton-title" style="margin-top:16px"></div></div></div>
+              <div class="dashboard-loading-card"><div class="skeleton skeleton-line skeleton-title"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line skeleton-short"></div></div>
+            </div>
+          </div>
+          <div class="dashboard-state empty-state-block"><div class="empty-state" style="margin-top:48px"><div class="empty-icon"><span data-icon="user" data-icon-size="22"></span></div><h3>还没有账户资料</h3><p>完善昵称和手机号后，导航栏会显示你的展示名称。</p><button class="btn btn-primary" type="button" onclick="document.getElementById('nickname').focus()">完善资料</button></div></div>
+          <div class="dashboard-state error-state-block"><div class="dashboard-error"><div class="alert alert-error" role="alert"><span data-icon="alert"></span><div><strong>账户信息加载失败</strong><br />网络连接中断，已保留当前页面和筛选条件。</div></div><button class="btn btn-primary" type="button" style="margin-top:14px" onclick="setDashboardState('loading');setTimeout(function(){setDashboardState('normal')},900)"><span data-icon="refresh"></span>重新加载</button></div></div>
+        </div>
+
+        <div class="dashboard-panel" id="keys-panel" data-state="normal" hidden>
+          <div class="state-normal">
+            <header class="page-head">
+              <div><h1 class="page-title">密钥管理</h1><p class="page-desc">创建、启停和删除 API 密钥。密钥只在创建时完整展示。</p></div>
+              <button class="btn btn-primary" type="button" onclick="Prototype.openLayer('create-key-modal')"><span data-icon="plus"></span>创建密钥</button>
+            </header>
+            <div class="keys-toolbar">
+              <div class="keys-search"><div class="search-wrap"><span data-icon="search"></span><input class="input" id="key-search" placeholder="搜索密钥备注" /></div></div>
+              <div class="row"><button class="btn btn-secondary btn-sm" type="button" onclick="Prototype.showToast('已刷新密钥列表')"><span data-icon="refresh"></span>刷新</button><span class="tag tag-info">3 个密钥</span></div>
+            </div>
+            <section class="card keys-card">
+              <div class="table-wrap">
+                <table class="table" id="keys-table">
+                  <thead><tr><th>备注</th><th>密钥</th><th>状态</th><th>创建时间</th><th>最近调用</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr><td>生产环境</td><td><span class="code">sk-****8f2a</span></td><td><span class="tag tag-success"><span class="dot dot-success"></span>启用</span></td><td class="mono">2026-11-28</td><td class="mono">2 分钟前</td><td><div class="table-actions"><button class="icon-btn icon-btn-sm" type="button" aria-label="复制密钥" onclick="Prototype.showToast('密钥已复制')"><span data-icon="copy" data-icon-size="15"></span></button><button class="icon-btn icon-btn-sm" type="button" aria-label="停用密钥" onclick="toggleKeyStatus(this)"><span data-icon="stop" data-icon-size="15"></span></button><button class="icon-btn icon-btn-sm" type="button" aria-label="删除密钥" onclick="Prototype.showToast('删除密钥为交互演示')"><span data-icon="trash" data-icon-size="15"></span></button></div></td></tr>
+                    <tr><td>开发环境</td><td><span class="code">sk-****31c9</span></td><td><span class="tag tag-success"><span class="dot dot-success"></span>启用</span></td><td class="mono">2026-11-12</td><td class="mono">18 分钟前</td><td><div class="table-actions"><button class="icon-btn icon-btn-sm" type="button" aria-label="复制密钥" onclick="Prototype.showToast('密钥已复制')"><span data-icon="copy" data-icon-size="15"></span></button><button class="icon-btn icon-btn-sm" type="button" aria-label="停用密钥" onclick="toggleKeyStatus(this)"><span data-icon="stop" data-icon-size="15"></span></button><button class="icon-btn icon-btn-sm" type="button" aria-label="删除密钥" onclick="Prototype.showToast('删除密钥为交互演示')"><span data-icon="trash" data-icon-size="15"></span></button></div></td></tr>
+                    <tr><td>测试通道</td><td><span class="code">sk-****7d10</span></td><td><span class="tag"><span class="dot"></span>停用</span></td><td class="mono">2026-10-30</td><td class="mono">3 天前</td><td><div class="table-actions"><button class="icon-btn icon-btn-sm" type="button" aria-label="复制密钥" onclick="Prototype.showToast('密钥已复制')"><span data-icon="copy" data-icon-size="15"></span></button><button class="icon-btn icon-btn-sm" type="button" aria-label="启用密钥" onclick="toggleKeyStatus(this)"><span data-icon="play" data-icon-size="15"></span></button><button class="icon-btn icon-btn-sm" type="button" aria-label="删除密钥" onclick="Prototype.showToast('删除密钥为交互演示')"><span data-icon="trash" data-icon-size="15"></span></button></div></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="keys-footer"><span class="muted">第 1 页，共 3 条结果</span><div class="pagination"><button class="page-btn" type="button" aria-label="上一页" disabled><span data-icon="chevron-right" style="transform:rotate(180deg)"></span></button><button class="page-btn" type="button" aria-current="page">1</button><button class="page-btn" type="button" aria-label="下一页" disabled><span data-icon="chevron-right"></span></button><select class="page-size" aria-label="每页条数"><option>12 条 / 页</option></select></div></div>
+            </section>
+          </div>
+          <div class="dashboard-state loading-state"><div class="dashboard-loading" style="margin-top:24px"><div class="skeleton skeleton-line" style="width:180px;height:24px"></div><div class="dashboard-loading-card"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line skeleton-short"></div></div></div></div>
+          <div class="dashboard-state empty-state-block"><div class="empty-state" style="margin-top:48px"><div class="empty-icon"><span data-icon="key" data-icon-size="22"></span></div><h3>还没有 API 密钥</h3><p>创建密钥后即可调用模型广场中的 OpenAI 兼容接口。</p><button class="btn btn-primary" type="button" onclick="Prototype.openLayer('create-key-modal')"><span data-icon="plus"></span>创建密钥</button></div></div>
+          <div class="dashboard-state error-state-block"><div class="dashboard-error"><div class="alert alert-error" role="alert"><span data-icon="alert"></span><div><strong>密钥列表加载失败</strong><br />请求超时，已保留搜索关键词。</div></div><button class="btn btn-primary" type="button" style="margin-top:14px" onclick="setDashboardState('loading');setTimeout(function(){setDashboardState('normal')},900)"><span data-icon="refresh"></span>重新加载</button></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="create-key-modal" role="dialog" aria-modal="true" aria-labelledby="create-key-title">
+    <div class="modal">
+      <div class="drawer-header"><h2 class="drawer-title" id="create-key-title">创建 API 密钥</h2><button class="icon-btn" type="button" aria-label="关闭" data-close-layer="create-key-modal"><span data-icon="close"></span></button></div>
+      <div class="modal-body stack">
+        <div class="field"><label class="field-label" for="key-name">密钥备注</label><input class="input" id="key-name" placeholder="例如：生产环境" maxlength="50" /><span class="field-hint">用于区分不同业务或环境的密钥。</span></div>
+        <div class="alert alert-info"><span data-icon="info"></span><div>密钥完整内容只在创建成功后展示一次，请妥善保存。</div></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" type="button" data-close-layer="create-key-modal">取消</button><button class="btn btn-primary" type="button" onclick="Prototype.showToast('密钥创建为交互演示');Prototype.closeLayer('create-key-modal')">创建密钥</button></div>
+    </div>
+  </div>
+
+  <script src="assets/prototype.js"></script>
+  <script>
+    var currentView = 'overview';
+
+    function showDashboardView(view) {
+      if (view !== 'overview' && view !== 'keys') {
+        Prototype.showToast('该页面为导航占位演示');
+        return;
+      }
+      currentView = view;
+      document.getElementById('overview-panel').hidden = view !== 'overview';
+      document.getElementById('keys-panel').hidden = view !== 'keys';
+      document.querySelectorAll('.dashboard-tab').forEach(function (tab) { tab.setAttribute('aria-selected', String(tab.dataset.view === view)); });
+      document.querySelectorAll('.sidebar-link').forEach(function (link) { link.classList.toggle('active', link.dataset.view === view); });
+    }
+
+    function setDashboardState(state) {
+      document.querySelectorAll('.dashboard-panel').forEach(function (panel) { panel.dataset.state = state; });
+      document.querySelectorAll('.state-switcher [data-state]').forEach(function (btn) { btn.setAttribute('aria-pressed', String(btn.dataset.state === state)); });
+    }
+
+    function saveProfile(event) {
+      event.preventDefault();
+      var button = document.getElementById('save-profile');
+      button.disabled = true;
+      button.innerHTML = '<span class="spinner" style="width:14px;height:14px"></span>保存中…';
+      setTimeout(function () {
+        button.disabled = false;
+        button.innerHTML = Prototype.icon('save') + '保存资料';
+        Prototype.showToast('资料更新成功');
+      }, 700);
+      return false;
+    }
+
+    function toggleKeyStatus(button) {
+      var row = button.closest('tr');
+      var cell = row.querySelector('td:nth-child(3)');
+      var enabled = cell.textContent.indexOf('启用') !== -1;
+      cell.innerHTML = enabled ? '<span class="tag"><span class="dot"></span>停用</span>' : '<span class="tag tag-success"><span class="dot dot-success"></span>启用</span>';
+      button.innerHTML = Prototype.icon(enabled ? 'play' : 'stop', 15);
+      button.setAttribute('aria-label', enabled ? '启用密钥' : '停用密钥');
+      Prototype.showToast(enabled ? '密钥已停用' : '密钥已启用');
+    }
+
+    document.querySelectorAll('.dashboard-tab').forEach(function (tab) { tab.addEventListener('click', function () { showDashboardView(tab.dataset.view); }); });
+    document.querySelectorAll('.sidebar-link').forEach(function (link) { link.addEventListener('click', function (event) { event.preventDefault(); showDashboardView(link.dataset.view); }); });
+    document.querySelectorAll('.state-switcher [data-state]').forEach(function (btn) { btn.addEventListener('click', function () { setDashboardState(btn.dataset.state); }); });
+    document.getElementById('key-search').addEventListener('input', function () {
+      var q = this.value.trim().toLowerCase();
+      document.querySelectorAll('#keys-table tbody tr').forEach(function (row) { row.style.display = row.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none'; });
+    });
+  </script>
+</body>
+</html>

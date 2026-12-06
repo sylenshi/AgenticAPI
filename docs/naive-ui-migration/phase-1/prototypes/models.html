@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>模型广场视觉样稿 · AgenticAPI</title>
+  <script id="auto-designer-preview-contract" type="application/json">
+    {
+      "artifactRole": "web-page",
+      "authoringViewport": { "width": 1440, "height": 900 },
+      "deviceAdaptation": { "enabled": true, "strategy": "responsive", "supportedDevices": ["desktop", "tablet", "mobile"] },
+      "breakpoints": { "mobileMax": 767, "tabletMin": 768, "tabletMax": 1023, "desktopMin": 1024 },
+      "defaultDevice": "canvas"
+    }
+  </script>
+  <link rel="stylesheet" href="assets/tokens.css" />
+  <link rel="stylesheet" href="assets/prototype.css" />
+  <link rel="stylesheet" href="assets/models.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <a class="brand" href="home.html" aria-label="AgenticAPI 首页">
+        <img class="brand-logo" src="assets/logo-icon.png" alt="" />
+        <span>Agentic<span class="brand-accent">API</span></span>
+      </a>
+      <nav class="main-nav" aria-label="主导航">
+        <a class="nav-link" href="home.html">首页</a>
+        <a class="nav-link active" href="models.html">模型广场</a>
+        <a class="nav-link" href="home.html#studio">模型工坊</a>
+        <a class="nav-link" href="home.html#monitor">监控面板</a>
+        <a class="nav-link" href="dashboard.html">控制台</a>
+      </nav>
+      <div class="header-actions">
+        <button class="btn btn-secondary btn-sm" type="button" onclick="Prototype.showToast('登录弹窗为交互演示')">登录</button>
+        <button class="btn btn-primary btn-sm" type="button" onclick="Prototype.showToast('注册弹窗为交互演示')">免费注册</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="models-page" id="models-page" data-state="normal">
+    <div class="models-mask" onclick="toggleFilters(false)"></div>
+    <aside class="models-aside" id="model-filter-aside" aria-label="模型筛选">
+      <div class="models-aside-head">
+        <span class="models-aside-title">筛选条件</span>
+        <button class="icon-btn icon-btn-sm models-aside-close" type="button" aria-label="关闭筛选" onclick="toggleFilters(false)"><span data-icon="close"></span></button>
+      </div>
+      <div class="field">
+        <label class="field-label" for="model-search">搜索模型</label>
+        <input class="input" id="model-search" type="search" placeholder="输入模型名称" autocomplete="off" />
+      </div>
+      <div class="filter-group">
+        <div class="filter-group-title">用户分组</div>
+        <div class="filter-options">
+          <label class="check"><input type="checkbox" name="group" value="free" /> 免费模型 <span class="filter-count" id="free-count">2</span></label>
+          <label class="check"><input type="checkbox" name="group" value="vip" /> VIP 模型 <span class="filter-count" id="vip-count">7</span></label>
+        </div>
+      </div>
+      <div class="filter-group">
+        <div class="filter-group-title">模型能力</div>
+        <div class="filter-options">
+          <label class="check"><input type="checkbox" id="vision-only" /> 仅视觉模型</label>
+          <label class="check"><input type="checkbox" id="long-context" /> 长上下文</label>
+        </div>
+      </div>
+      <div class="filter-group">
+        <div class="filter-group-title">标签</div>
+        <div class="filter-options">
+          <label class="check"><input type="checkbox" name="label" value="代码" /> 代码</label>
+          <label class="check"><input type="checkbox" name="label" value="推理" /> 推理</label>
+          <label class="check"><input type="checkbox" name="label" value="多模态" /> 多模态</label>
+          <label class="check"><input type="checkbox" name="label" value="高速" /> 高速</label>
+        </div>
+      </div>
+      <div class="filter-group">
+        <div class="filter-group-title">排序</div>
+        <select class="select" id="model-sort" aria-label="模型排序">
+          <option value="default">默认排序</option>
+          <option value="name-asc">名称 A → Z</option>
+          <option value="name-desc">名称 Z → A</option>
+          <option value="price-asc">输入价格低 → 高</option>
+          <option value="price-desc">输入价格高 → 低</option>
+        </select>
+      </div>
+    </aside>
+
+    <section class="models-content">
+      <header class="page-head models-head">
+        <div class="models-heading">
+          <div>
+            <p class="eyebrow">Model Marketplace</p>
+            <h1>模型广场</h1>
+            <p>本站已启用 <strong>9</strong> 个模型，含 <strong style="color:var(--color-success)">2</strong> 个免费模型。</p>
+          </div>
+          <button class="btn btn-primary" type="button" onclick="Prototype.openLayer('add-model-modal')"><span data-icon="plus"></span>添加模型</button>
+        </div>
+      </header>
+
+      <div class="models-state-head">
+        <div class="state-switcher" aria-label="状态预览">
+          <button type="button" data-state="normal" aria-pressed="true">正常</button>
+          <button type="button" data-state="loading" aria-pressed="false">加载</button>
+          <button type="button" data-state="empty" aria-pressed="false">空态</button>
+          <button type="button" data-state="error" aria-pressed="false">错误</button>
+        </div>
+        <span class="muted mono">视觉样稿 · 演示数据</span>
+      </div>
+
+      <div class="models-normal">
+        <div class="models-toolbar">
+          <div class="toolbar-summary">
+            <span class="toolbar-count" id="result-count">9 个结果</span>
+            <span class="muted" id="active-filter-count">0 项筛选生效</span>
+            <span class="muted" id="sort-summary"></span>
+          </div>
+          <button class="btn btn-secondary btn-sm filter-entry" id="filter-entry" type="button" aria-expanded="false" aria-controls="model-filter-aside" onclick="toggleFilters(true)"><span data-icon="filter"></span>筛选条件</button>
+        </div>
+        <div class="active-chips" id="active-chips"></div>
+
+        <div class="model-grid" id="model-grid">
+          <button class="model-card is-pinned" type="button" data-name="step-3.7-flash" data-group="free" data-vision="false" data-long="false" data-labels="高速,代码" data-price="0" data-provider="StepFun" data-mark="S" data-color="blue" data-desc="高速通用模型，适合日常对话、代码补全和轻量推理。">
+            <div class="model-card-head"><div class="model-card-icon blue">S</div><div class="model-card-title"><span class="model-card-name">step-3.7-flash</span><span class="model-card-provider">StepFun</span></div><span class="tag tag-success">免费</span></div>
+            <p class="model-card-desc">高速通用模型，适合日常对话、代码补全和轻量推理。</p>
+            <div class="model-card-tags"><span class="tag">高速</span><span class="tag">代码</span></div>
+            <div class="model-price-panel"><span>输入<strong>¥0.00</strong></span><span>缓存<strong>¥0.00</strong></span><span>输出<strong>¥0.00</strong></span></div>
+            <div class="model-card-foot"><span>128K 上下文</span><span class="model-card-link">查看详情 <span data-icon="chevron-right" data-icon-size="13"></span></span></div>
+          </button>
+
+          <button class="model-card" type="button" data-name="qwen3-max" data-group="vip" data-vision="true" data-long="true" data-labels="推理,多模态" data-price="2" data-provider="Alibaba" data-mark="Q" data-color="violet" data-desc="支持视觉理解与长上下文，适合复杂推理和多模态任务。">
+            <div class="model-card-head"><div class="model-card-icon violet">Q</div><div class="model-card-title"><span class="model-card-name">qwen3-max</span><span class="model-card-provider">Alibaba</span></div><span class="tag tag-info">VIP</span></div>
+            <p class="model-card-desc">支持视觉理解与长上下文，适合复杂推理和多模态任务。</p>
+            <div class="model-card-tags"><span class="tag tag-violet">多模态</span><span class="tag">推理</span></div>
+            <div class="model-price-panel"><span>输入<strong>¥2.00</strong></span><span>缓存<strong>¥0.40</strong></span><span>输出<strong>¥8.00</strong></span></div>
+            <div class="model-card-foot"><span>256K 上下文</span><span class="model-card-link">查看详情 <span data-icon="chevron-right" data-icon-size="13"></span></span></div>
+          </button>
+
+          <button class="model-card is-pinned" type="button" data-name="claude-sonnet" data-group="vip" data-vision="true" data-long="true" data-labels="代码,推理" data-price="3" data-provider="Anthropic" data-mark="C" data-color="orange" data-desc="代码与推理能力均衡，支持工具调用和长文档分析。">
+            <div class="model-card-head"><div class="model-card-icon orange">C</div><div class="model-card-title"><span class="model-card-name">claude-sonnet</span><span class="model-card-provider">Anthropic</span></div><span class="tag tag-info">VIP</span></div>
+            <p class="model-card-desc">代码与推理能力均衡，支持工具调用和长文档分析。</p>
+            <div class="model-card-tags"><span class="tag">代码</span><span class="tag">推理</span></div>
+            <div class="model-price-panel"><span>输入<strong>¥3.00</strong></span><span>缓存<strong>¥0.30</strong></span><span>输出<strong>¥15.00</strong></span></div>
+            <div class="model-card-foot"><span>200K 上下文</span><span class="model-card-link">查看详情 <span data-icon="chevron-right" data-icon-size="13"></span></span></div>
+          </button>
+
+          <button class="model-card" type="button" data-name="gemini-2.5-pro" data-group="vip" data-vision="true" data-long="true" data-labels="多模态,推理" data-price="2.5" data-provider="Google" data-mark="G" data-color="green" data-desc="多模态推理模型，支持图像、音频与超长上下文输入。">
+            <div class="model-card-head"><div class="model-card-icon green">G</div><div class="model-card-title"><span class="model-card-name">gemini-2.5-pro</span><span class="model-card-provider">Google</span></div><span class="tag tag-violet">视觉</span></div>
+            <p class="model-card-desc">多模态推理模型，支持图像、音频与超长上下文输入。</p>
+            <div class="model-card-tags"><span class="tag tag-violet">多模态</span><span class="tag">推理</span></div>
+            <div class="model-price-panel"><span>输入<strong>¥2.50</strong></span><span>缓存<strong>¥0.25</strong></span><span>输出<strong>¥10.00</strong></span></div>
+            <div class="model-card-foot"><span>1M 上下文</span><span class="model-card-link">查看详情 <span data-icon="chevron-right" data-icon-size="13"></span></span></div>
+          </button>
+
+          <button class="model-card" type="button" data-name="deepseek-v3" data-group="vip" data-vision="false" data-long="true" data-labels="代码,高速" data-price="1" data-provider="DeepSeek" data-mark="D" data-color="blue" data-desc="高性价比代码模型，响应迅速，适合批量生成与补全。">
+            <div class="model-card-head"><div class="model-card-icon blue">D</div><div class="model-card-title"><span class="model-card-name">deepseek-v3</span><span class="model-card-provider">DeepSeek</span></div><span class="tag tag-info">VIP</span></div>
+            <p class="model-card-desc">高性价比代码模型，响应迅速，适合批量生成与补全。</p>
+            <div class="model-card-tags"><span class="tag">代码</span><span class="tag">高速</span></div>
+            <div class="model-price-panel"><span>输入<strong>¥1.00</strong></span><span>缓存<strong>¥0.10</strong></span><span>输出<strong>¥4.00</strong></span></div>
+            <div class="model-card-foot"><span>128K 上下文</span><span class="model-card-link">查看详情 <span data-icon="chevron-right" data-icon-size="13"></span></span></div>
+          </button>
+
+          <button class="model-card" type="button" data-name="glm-4.6" data-group="vip" data-vision="false" data-long="true" data-labels="代码,推理" data-price="1.5" data-provider="Zhipu" data-mark="Z" data-color="violet" data-desc="中文代码与推理模型，适合企业知识库和Agent工具调用。">
+            <div class="model-card-head"><div class="model-card-icon violet">Z</div><div class="model-card-title"><span class="model-card-name">glm-4.6</span><span class="model-card-provider">Zhipu</span></div><span class="tag tag-info">VIP</span></div>
+            <p class="model-card-desc">中文代码与推理模型，适合企业知识库和 Agent 工具调用。</p>
+            <div class="model-card-tags"><span class="tag">代码</span><span class="tag">推理</span></div>
+            <div class="model-price-panel"><span>输入<strong>¥1.50</strong></span><span>缓存<strong>¥0.15</strong></span><span>输出<strong>¥6.00</strong></span></div>
+            <div class="model-card-foot"><span>200K 上下文</span><span class="model-card-link">查看详情 <span data-icon="chevron-right" data-icon-size="13"></span></span></div>
+          </button>
+
+          <button class="model-card" type="button" data-name="gpt-5-mini" data-group="vip" data-vision="true" data-long="false" data-labels="代码,多模态" data-price="1.8" data-provider="OpenAI" data-mark="O" data-color="green" data-desc="轻量多模态模型，适合图像理解、结构化输出和快速迭代。">
+            <div class="model-card-head"><div class="model-card-icon green">O</div><div class="model-card-title"><span class="model-card-name">gpt-5-mini</span><span class="model-card-provider">OpenAI</span></div><span class="tag tag-violet">视觉</span></div>
+            <p class="model-card-desc">轻量多模态模型，适合图像理解、结构化输出和快速迭代。</p>
+            <div class="model-card-tags"><span class="tag tag-violet">多模态</span><span class="tag">代码</span></div>
+            <div class="model-price-panel"><span>输入<strong>¥1.80</strong></span><span>缓存<strong>¥0.18</strong></span><span>输出<strong>¥7.20</strong></span></div>
+            <div class="model-card-foot"><span>128K 上下文</span><span class="model-card-link">查看详情 <span data-icon="chevron-right" data-icon-size="13"></span></span></div>
+          </button>
+
+          <button class="model-card" type="button" data-name="doubao-seed-1.6-flash" data-group="free" data-vision="true" data-long="false" data-labels="高速,多模态" data-price="0" data-provider="ByteDance" data-mark="B" data-color="orange" data-desc="免费多模态高速模型，适合图像问答和实时助手场景。">
+            <div class="model-card-head"><div class="model-card-icon orange">B</div><div class="model-card-title"><span class="model-card-name">doubao-seed-1.6-flash</span><span class="model-card-provider">ByteDance</span></div><span class="tag tag-success">免费</span></div>
+            <p class="model-card-desc">免费多模态高速模型，适合图像问答和实时助手场景。</p>
+            <div class="model-card-tags"><span class="tag">高速</span><span class="tag tag-violet">多模态</span></div>
+            <div class="model-price-panel"><span>输入<strong>¥0.00</strong></span><span>缓存<strong>¥0.00</strong></span><span>输出<strong>¥0.00</strong></span></div>
+            <div class="model-card-foot"><span>128K 上下文</span><span class="model-card-link">查看详情 <span data-icon="chevron-right" data-icon-size="13"></span></span></div>
+          </button>
+
+          <button class="model-card" type="button" data-name="kimi-k2-thinking-very-long-context-model" data-group="vip" data-vision="false" data-long="true" data-labels="推理,长上下文" data-price="2.2" data-provider="Moonshot" data-mark="K" data-color="violet" data-desc="超长上下文推理模型，用于验证长模型名称不会破坏卡片布局。">
+            <div class="model-card-head"><div class="model-card-icon violet">K</div><div class="model-card-title"><span class="model-card-name">kimi-k2-thinking-very-long-context-model</span><span class="model-card-provider">Moonshot</span></div><span class="tag tag-info">VIP</span></div>
+            <p class="model-card-desc">超长上下文推理模型，用于验证长模型名称不会破坏卡片布局。</p>
+            <div class="model-card-tags"><span class="tag">推理</span><span class="tag">长上下文</span></div>
+            <div class="model-price-panel"><span>输入<strong>¥2.20</strong></span><span>缓存<strong>¥0.22</strong></span><span>输出<strong>¥8.80</strong></span></div>
+            <div class="model-card-foot"><span>256K 上下文</span><span class="model-card-link">查看详情 <span data-icon="chevron-right" data-icon-size="13"></span></span></div>
+          </button>
+        </div>
+
+        <div class="models-pagination">
+          <span class="muted">第 1 页，共 9 条结果</span>
+          <div class="pagination" aria-label="分页">
+            <button class="page-btn" type="button" aria-label="上一页" disabled><span data-icon="chevron-right" style="transform:rotate(180deg)"></span></button>
+            <button class="page-btn" type="button" aria-current="page">1</button>
+            <button class="page-btn" type="button" aria-label="下一页" disabled><span data-icon="chevron-right"></span></button>
+            <select class="page-size" aria-label="每页条数"><option>12 条 / 页</option><option>16 条 / 页</option><option>20 条 / 页</option></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="models-state loading-state" aria-live="polite">
+        <div class="models-state-head"><h2>正在加载模型列表</h2><span class="muted">骨架屏与最终内容保持相同布局</span></div>
+        <div class="loading-grid">
+          <div class="loading-card"><div class="loading-card-head"><div class="skeleton loading-card-icon"></div><div class="loading-card-lines"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line skeleton-short"></div></div></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line skeleton-short"></div><div class="skeleton skeleton-line skeleton-tiny"></div></div>
+          <div class="loading-card"><div class="loading-card-head"><div class="skeleton loading-card-icon"></div><div class="loading-card-lines"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line skeleton-short"></div></div></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line skeleton-short"></div><div class="skeleton skeleton-line skeleton-tiny"></div></div>
+          <div class="loading-card"><div class="loading-card-head"><div class="skeleton loading-card-icon"></div><div class="loading-card-lines"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line skeleton-short"></div></div></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line skeleton-short"></div><div class="skeleton skeleton-line skeleton-tiny"></div></div>
+        </div>
+      </div>
+
+      <div class="models-state empty-state-block">
+        <div class="empty-state" style="margin-top:40px">
+          <div class="empty-icon"><span data-icon="search" data-icon-size="22"></span></div>
+          <h3>没有匹配的模型</h3>
+          <p>当前关键词与筛选条件没有交集。试试更短的关键词，或清除分组与能力筛选。</p>
+          <button class="btn btn-primary" type="button" onclick="clearAllFilters()">清除全部筛选</button>
+        </div>
+      </div>
+
+      <div class="models-state error-state-block">
+        <div class="alert alert-error" role="alert"><span data-icon="alert"></span><div><strong>模型列表加载失败</strong><br />网络连接中断，已保留当前搜索和筛选条件。</div></div>
+        <div class="row" style="margin-top:14px"><button class="btn btn-primary" type="button" onclick="setModelState('loading');setTimeout(function(){setModelState('normal')},900)"><span data-icon="refresh"></span>重新加载</button><button class="btn btn-secondary" type="button" onclick="clearAllFilters()">清除筛选</button></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="drawer-backdrop" id="model-detail-drawer" role="dialog" aria-modal="true" aria-labelledby="model-detail-title">
+    <div class="drawer">
+      <div class="drawer-header"><h2 class="drawer-title" id="model-detail-title">模型详情</h2><button class="icon-btn" type="button" aria-label="关闭详情" data-close-layer="model-detail-drawer"><span data-icon="close"></span></button></div>
+      <div class="drawer-body">
+        <div class="model-detail-hero"><div class="model-card-icon blue" id="detail-mark">S</div><div><h3 id="detail-name">step-3.7-flash</h3><p id="detail-provider">StepFun</p></div></div>
+        <div class="detail-section"><h4>模型信息</h4><dl class="detail-list"><dt>用户分组</dt><dd id="detail-group">免费</dd><dt>上下文</dt><dd id="detail-context">128K</dd><dt>能力标签</dt><dd id="detail-labels">高速、代码</dd></dl></div>
+        <div class="detail-section"><h4>调用示例</h4><pre class="code-block" id="detail-code">curl https://api.example.com/v1/chat/completions \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"step-3.7-flash","messages":[{"role":"user","content":"你好"}]}'</pre></div>
+        <div class="detail-section"><h4>价格</h4><dl class="detail-list"><dt>输入</dt><dd id="detail-input">¥0.00 / 1M tokens</dd><dt>缓存</dt><dd id="detail-cache">¥0.00 / 1M tokens</dd><dt>输出</dt><dd id="detail-output">¥0.00 / 1M tokens</dd></dl></div>
+      </div>
+      <div class="drawer-footer"><button class="btn btn-secondary" type="button" data-close-layer="model-detail-drawer">关闭</button><button class="btn btn-primary" type="button" onclick="Prototype.showToast('已复制模型名称');Prototype.closeLayer('model-detail-drawer')"><span data-icon="copy"></span>复制模型名</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="add-model-modal" role="dialog" aria-modal="true" aria-labelledby="add-model-title">
+    <div class="modal">
+      <div class="drawer-header"><h2 class="drawer-title" id="add-model-title">添加模型</h2><button class="icon-btn" type="button" aria-label="关闭" data-close-layer="add-model-modal"><span data-icon="close"></span></button></div>
+      <div class="modal-body stack">
+        <div class="field"><label class="field-label" for="new-model-name">模型名称</label><input class="input" id="new-model-name" placeholder="例如 qwen3-max" /></div>
+        <div class="field"><label class="field-label" for="new-model-channel">上游渠道</label><select class="select" id="new-model-channel"><option value="">请选择渠道</option><option>StepFun</option><option>Alibaba</option><option>Anthropic</option></select></div>
+        <div class="field"><label class="field-label" for="new-model-group">用户分组</label><select class="select" id="new-model-group"><option>free</option><option>vip</option></select></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" type="button" data-close-layer="add-model-modal">取消</button><button class="btn btn-primary" type="button" onclick="Prototype.showToast('模型添加为交互演示');Prototype.closeLayer('add-model-modal')">保存模型</button></div>
+    </div>
+  </div>
+
+  <script src="assets/prototype.js"></script>
+  <script>
+    var page = document.getElementById('models-page');
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.model-card'));
+    var search = document.getElementById('model-search');
+    var sort = document.getElementById('model-sort');
+    var visionOnly = document.getElementById('vision-only');
+    var longContext = document.getElementById('long-context');
+
+    function selectedValues(name) {
+      return Array.prototype.slice.call(document.querySelectorAll('input[name="' + name + '"]:checked')).map(function (el) { return el.value; });
+    }
+
+    function getFilters() {
+      return {
+        keyword: search.value.trim().toLowerCase(),
+        groups: selectedValues('group'),
+        labels: selectedValues('label'),
+        vision: visionOnly.checked,
+        long: longContext.checked,
+        sort: sort.value
+      };
+    }
+
+    function applyFilters() {
+      var f = getFilters();
+      var visible = cards.filter(function (card) {
+        if (f.keyword && card.dataset.name.toLowerCase().indexOf(f.keyword) === -1) return false;
+        if (f.groups.length && f.groups.indexOf(card.dataset.group) === -1) return false;
+        if (f.vision && card.dataset.vision !== 'true') return false;
+        if (f.long && card.dataset.long !== 'true') return false;
+        if (f.labels.length && !f.labels.some(function (label) { return card.dataset.labels.split(',').indexOf(label) !== -1; })) return false;
+        return true;
+      });
+      if (f.sort === 'name-asc') visible.sort(function (a, b) { return a.dataset.name.localeCompare(b.dataset.name); });
+      if (f.sort === 'name-desc') visible.sort(function (a, b) { return b.dataset.name.localeCompare(a.dataset.name); });
+      if (f.sort === 'price-asc') visible.sort(function (a, b) { return Number(a.dataset.price) - Number(b.dataset.price); });
+      if (f.sort === 'price-desc') visible.sort(function (a, b) { return Number(b.dataset.price) - Number(a.dataset.price); });
+      cards.forEach(function (card) { card.style.display = 'none'; });
+      visible.forEach(function (card) { card.style.display = ''; document.getElementById('model-grid').appendChild(card); });
+      document.getElementById('result-count').textContent = visible.length + ' 个结果';
+      var count = (f.keyword ? 1 : 0) + f.groups.length + f.labels.length + (f.vision ? 1 : 0) + (f.long ? 1 : 0);
+      document.getElementById('active-filter-count').textContent = count + ' 项筛选生效';
+      document.getElementById('sort-summary').textContent = f.sort === 'default' ? '' : ' · 已排序';
+      renderChips(f);
+      if (page.dataset.state === 'normal' && visible.length === 0) {
+        document.querySelector('.models-normal').style.display = 'none';
+        document.querySelector('.empty-state-block').style.display = 'block';
+      } else {
+        document.querySelector('.models-normal').style.display = '';
+        document.querySelector('.empty-state-block').style.display = '';
+      }
+    }
+
+    function renderChips(f) {
+      var box = document.getElementById('active-chips');
+      box.innerHTML = '';
+      var chips = [];
+      if (f.keyword) chips.push({ label: '名称：' + search.value.trim(), clear: function () { search.value = ''; } });
+      f.groups.forEach(function (group) { chips.push({ label: '分组：' + group, clear: function () { document.querySelector('input[name="group"][value="' + group + '"]').checked = false; } }); });
+      f.labels.forEach(function (label) { chips.push({ label: label, clear: function () { document.querySelector('input[name="label"][value="' + label + '"]').checked = false; } }); });
+      if (f.vision) chips.push({ label: '仅视觉模型', clear: function () { visionOnly.checked = false; } });
+      if (f.long) chips.push({ label: '长上下文', clear: function () { longContext.checked = false; } });
+      chips.forEach(function (chip) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.innerHTML = '<span></span>' + Prototype.icon('close', 13);
+        btn.querySelector('span').textContent = chip.label;
+        btn.addEventListener('click', function () { chip.clear(); applyFilters(); });
+        box.appendChild(btn);
+      });
+      if (chips.length > 1) {
+        var clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'chip';
+        clear.textContent = '清除全部';
+        clear.addEventListener('click', clearAllFilters);
+        box.appendChild(clear);
+      }
+    }
+
+    function clearAllFilters() {
+      search.value = '';
+      document.querySelectorAll('input[name="group"], input[name="label"]').forEach(function (el) { el.checked = false; });
+      visionOnly.checked = false;
+      longContext.checked = false;
+      sort.value = 'default';
+      applyFilters();
+    }
+
+    function setModelState(state) {
+      page.dataset.state = state;
+      document.querySelectorAll('.state-switcher [data-state]').forEach(function (btn) { btn.setAttribute('aria-pressed', String(btn.dataset.state === state)); });
+      document.querySelector('.models-normal').style.display = '';
+      document.querySelector('.empty-state-block').style.display = '';
+      if (state === 'normal') applyFilters();
+    }
+
+    function toggleFilters(open) {
+      page.classList.toggle('filters-open', open);
+      document.getElementById('filter-entry').setAttribute('aria-expanded', String(open));
+      if (open) {
+        var close = document.querySelector('.models-aside-close');
+        if (close) close.focus();
+      }
+    }
+
+    function openModelDetail(card) {
+      document.getElementById('detail-name').textContent = card.dataset.name;
+      document.getElementById('detail-provider').textContent = card.dataset.provider;
+      document.getElementById('detail-group').textContent = card.dataset.group === 'free' ? '免费' : 'VIP';
+      document.getElementById('detail-labels').textContent = card.dataset.labels.split(',').join('、');
+      document.getElementById('detail-context').textContent = card.querySelector('.model-card-foot span').textContent;
+      var mark = document.getElementById('detail-mark');
+      mark.textContent = card.dataset.mark;
+      mark.className = 'model-card-icon ' + card.dataset.color;
+      var prices = card.querySelectorAll('.model-price-panel strong');
+      document.getElementById('detail-input').textContent = prices[0].textContent + ' / 1M tokens';
+      document.getElementById('detail-cache').textContent = prices[1].textContent + ' / 1M tokens';
+      document.getElementById('detail-output').textContent = prices[2].textContent + ' / 1M tokens';
+      document.getElementById('detail-code').textContent = 'curl https://api.example.com/v1/chat/completions \\\n  -H "Authorization: Bearer $API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"' + card.dataset.name + '","messages":[{"role":"user","content":"你好"}]}\'';
+      Prototype.openLayer('model-detail-drawer');
+    }
+
+    search.addEventListener('input', applyFilters);
+    sort.addEventListener('change', applyFilters);
+    visionOnly.addEventListener('change', applyFilters);
+    longContext.addEventListener('change', applyFilters);
+    document.querySelectorAll('input[name="group"], input[name="label"]').forEach(function (el) { el.addEventListener('change', applyFilters); });
+    document.querySelectorAll('.state-switcher [data-state]').forEach(function (btn) { btn.addEventListener('click', function () { setModelState(btn.dataset.state); }); });
+    cards.forEach(function (card) { card.addEventListener('click', function () { openModelDetail(card); }); });
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') toggleFilters(false); });
+    applyFilters();
+  </script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>首页视觉样稿 · AgenticAPI</title>
+  <script id="auto-designer-preview-contract" type="application/json">
+    {
+      "artifactRole": "web-page",
+      "authoringViewport": { "width": 1440, "height": 900 },
+      "deviceAdaptation": { "enabled": true, "strategy": "responsive", "supportedDevices": ["desktop", "tablet", "mobile"] },
+      "breakpoints": { "mobileMax": 767, "tabletMin": 768, "tabletMax": 1023, "desktopMin": 1024 },
+      "defaultDevice": "canvas"
+    }
+  </script>
+  <link rel="stylesheet" href="assets/tokens.css" />
+  <link rel="stylesheet" href="assets/prototype.css" />
+  <link rel="stylesheet" href="assets/home.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <a class="brand" href="home.html" aria-label="AgenticAPI 首页">
+        <img class="brand-logo" src="assets/logo-icon.png" alt="" />
+        <span>Agentic<span class="brand-accent">API</span></span>
+      </a>
+      <nav class="main-nav" aria-label="主导航">
+        <a class="nav-link active" href="#home">首页</a>
+        <a class="nav-link" href="models.html">模型广场</a>
+        <a class="nav-link" href="#studio">模型工坊</a>
+        <a class="nav-link" href="#monitor">监控面板</a>
+        <a class="nav-link" href="dashboard.html">控制台</a>
+      </nav>
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-sm" type="button" onclick="Prototype.showToast('访客模式为交互演示')">访客</button>
+        <button class="btn btn-secondary btn-sm" type="button" onclick="Prototype.showToast('登录弹窗为交互演示')">登录</button>
+        <button class="btn btn-primary btn-sm" type="button" onclick="Prototype.showToast('注册弹窗为交互演示')">免费注册</button>
+        <button class="icon-btn mobile-nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" onclick="toggleHomeMenu(this)"><span data-icon="menu"></span></button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="home-mobile-menu" aria-label="窄屏导航">
+      <a class="nav-link active" href="#home">首页</a>
+      <a class="nav-link" href="models.html">模型广场</a>
+      <a class="nav-link" href="#studio">模型工坊</a>
+      <a class="nav-link" href="#monitor">监控面板</a>
+      <a class="nav-link" href="dashboard.html">控制台</a>
+    </nav>
+  </header>
+
+  <main id="home">
+    <section class="home-hero" data-od-id="home-hero">
+      <div class="container home-hero-grid">
+        <div>
+          <p class="eyebrow">Agent-operated API gateway</p>
+          <h1 class="home-hero-title">由 Agent 自主运营维护的<br /><span>新一代智能 API 中转站</span></h1>
+          <p class="home-hero-lead">统一接入多家大模型，兼容 OpenAI 协议。模型调用、额度监控、渠道运维和访客体验，在一个控制台里完成。</p>
+          <div class="home-hero-actions">
+            <a class="btn btn-primary btn-lg" href="models.html">查看模型广场 <span data-icon="arrow-right"></span></a>
+            <a class="btn btn-secondary btn-lg" href="dashboard.html">进入控制台</a>
+          </div>
+          <div class="home-hero-meta">
+            <span><span data-icon="check" data-icon-size="14"></span>OpenAI 协议兼容</span>
+            <span><span data-icon="check" data-icon-size="14"></span>按量计费与用量监控</span>
+            <span><span data-icon="check" data-icon-size="14"></span>7×24 自动运维</span>
+          </div>
+        </div>
+        <div class="hero-product" aria-label="API 网关请求路由示意">
+          <div class="hero-product-card">
+            <div class="hero-product-bar">
+              <div class="hero-product-title"><span data-icon="code" data-icon-size="15"></span>请求路由 · 实时演示</div>
+              <span class="tag tag-success"><span class="dot dot-success"></span>通道正常</span>
+            </div>
+            <div class="hero-product-body">
+              <div class="request-line"><span class="request-method">POST</span><span class="request-path">/v1/chat/completions</span></div>
+              <div class="route-diagram">
+                <div class="route-node"><strong>业务请求</strong><span>OpenAI SDK</span></div>
+                <div class="route-arrow"></div>
+                <div class="route-node"><strong>AgenticAPI</strong><span>鉴权 · 计费 · 路由</span></div>
+                <div class="route-arrow"></div>
+                <div class="route-node"><strong>模型上游</strong><span>Step · Qwen · Claude</span></div>
+              </div>
+              <div class="request-line"><span class="request-method">200</span><span class="request-path">stream: true · 72 tokens/s</span></div>
+            </div>
+          </div>
+          <div class="hero-float-card">
+            <div class="hero-float-label">今日调用</div>
+            <div class="hero-float-value">18,420</div>
+            <div class="hero-float-foot"><span data-icon="chart" data-icon-size="13"></span>较昨日 +12.8% · 演示数据</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-section" id="models" data-od-id="home-models">
+      <div class="container home-split">
+        <div class="home-split-copy">
+          <span class="home-kicker">01 · Model Marketplace</span>
+          <h2>海量模型，低价调用</h2>
+          <p>多款免费模型开箱即用，配套精细化用量监控。输入、缓存、输出三段式定价，让每一笔调用成本都清晰可见。</p>
+          <a class="btn btn-primary" href="models.html">进入模型广场 <span data-icon="arrow-right"></span></a>
+        </div>
+        <div class="model-showcase">
+          <article class="model-showcase-card">
+            <div class="model-showcase-head"><div class="model-mark blue">S</div><span class="model-showcase-name">step-3.7-flash</span><span class="tag tag-success">免费</span></div>
+            <div class="model-price-row"><span>输入<strong>¥0.00</strong></span><span>缓存<strong>¥0.00</strong></span><span>输出<strong>¥0.00</strong></span></div>
+          </article>
+          <article class="model-showcase-card">
+            <div class="model-showcase-head"><div class="model-mark violet">Q</div><span class="model-showcase-name">qwen3-max</span><span class="tag tag-info">VIP</span></div>
+            <div class="model-price-row"><span>输入<strong>¥2.00</strong></span><span>缓存<strong>¥0.40</strong></span><span>输出<strong>¥8.00</strong></span></div>
+          </article>
+          <article class="model-showcase-card">
+            <div class="model-showcase-head"><div class="model-mark orange">C</div><span class="model-showcase-name">claude-sonnet</span><span class="tag tag-info">VIP</span></div>
+            <div class="model-price-row"><span>输入<strong>¥3.00</strong></span><span>缓存<strong>¥0.30</strong></span><span>输出<strong>¥15.00</strong></span></div>
+          </article>
+          <article class="model-showcase-card">
+            <div class="model-showcase-head"><div class="model-mark green">G</div><span class="model-showcase-name">gemini-2.5-pro</span><span class="tag tag-violet">视觉</span></div>
+            <div class="model-price-row"><span>输入<strong>¥2.50</strong></span><span>缓存<strong>¥0.25</strong></span><span>输出<strong>¥10.00</strong></span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-section home-section-alt" id="studio" data-od-id="home-studio">
+      <div class="container home-split home-split-reverse">
+        <div class="chat-mock" aria-label="模型工坊对话示意">
+          <div class="chat-mock-bar">
+            <div class="chat-mock-model"><div class="model-mark violet">S</div>step-3.7-flash</div>
+            <span class="tag tag-info">流式输出</span>
+          </div>
+          <div class="chat-mock-body">
+            <div class="chat-bubble user">接入后想切换模型，需要修改业务代码吗？</div>
+            <div class="chat-bubble ai">
+              <div class="reasoning"><div class="reasoning-head"><span data-icon="bulb" data-icon-size="13"></span>思考过程 · 已折叠</div></div>
+              核心业务代码无需修改。只需替换请求中的 <code class="code">model</code> 字段，鉴权方式和 SDK 调用保持兼容。
+              <div class="chat-meta" style="margin-top:10px"><span>1.2s</span><span>72 tokens/s</span><span>168 tokens</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="home-split-copy">
+          <span class="home-kicker">02 · Model Studio</span>
+          <h2>先试效果，再上生产</h2>
+          <p>流式输出与思维链实时预览，模型参数灵活可调。所选模型即线上真实调用通道，减少接入后的不确定性。</p>
+          <a class="btn btn-primary" href="#studio">打开模型工坊 <span data-icon="arrow-right"></span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-section" id="monitor" data-od-id="home-monitor">
+      <div class="container home-split">
+        <div class="home-split-copy">
+          <span class="home-kicker">03 · Monitor</span>
+          <h2>每次调用，有迹可循</h2>
+          <p>对话数据、调用日志与用量看板三视图联动，时间范围与粒度自由组合，费用与耗时一目了然。</p>
+          <a class="btn btn-primary" href="#monitor">进入监控面板 <span data-icon="arrow-right"></span></a>
+        </div>
+        <div>
+          <div class="monitor-stats">
+            <div class="monitor-stat"><div class="monitor-stat-label">输入 token</div><div class="monitor-stat-value">8.42M</div></div>
+            <div class="monitor-stat"><div class="monitor-stat-label">缓存 token</div><div class="monitor-stat-value">6.16M</div></div>
+            <div class="monitor-stat"><div class="monitor-stat-label">输出 token</div><div class="monitor-stat-value">3.27M</div></div>
+            <div class="monitor-stat"><div class="monitor-stat-label">区间费用</div><div class="monitor-stat-value">¥18.62</div></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head"><span class="chart-title">调用次数</span><span class="chart-legend"><span class="dot dot-primary"></span>最近 7 天 · 演示数据</span></div>
+            <svg class="chart-svg" viewBox="0 0 560 190" role="img" aria-label="最近七天调用次数折线图，整体呈上升趋势">
+              <g stroke="var(--color-border-subtle)" stroke-width="1"><path d="M36 20H544M36 60H544M36 100H544M36 140H544"/></g>
+              <path d="M36 132 118 112 200 120 282 78 364 88 446 48 544 30V150H36Z" fill="var(--color-primary-lighter)" opacity=".7"/>
+              <polyline points="36,132 118,112 200,120 282,78 364,88 446,48 544,30" fill="none" stroke="var(--color-primary)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+              <g fill="var(--color-white)" stroke="var(--color-primary)" stroke-width="2"><circle cx="36" cy="132" r="3"/><circle cx="118" cy="112" r="3"/><circle cx="200" cy="120" r="3"/><circle cx="282" cy="78" r="3"/><circle cx="364" cy="88" r="3"/><circle cx="446" cy="48" r="3"/><circle cx="544" cy="30" r="3"/></g>
+              <g fill="var(--color-text-muted)" font-family="var(--font-mono)" font-size="10"><text x="36" y="174">12/01</text><text x="118" y="174">12/02</text><text x="200" y="174">12/03</text><text x="282" y="174">12/04</text><text x="364" y="174">12/05</text><text x="446" y="174">12/06</text><text x="520" y="174">12/07</text></g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-section home-section-alt" id="console" data-od-id="home-console">
+      <div class="container home-split home-split-reverse">
+        <div class="console-mock" aria-label="控制台账户与密钥示意">
+          <div class="console-mock-head"><div class="chat-mock-model"><span data-icon="shield" data-icon-size="16"></span>账户资产</div><span class="tag tag-info">按量计费</span></div>
+          <div class="console-summary">
+            <div class="console-summary-item"><span>账户余额</span><strong>¥128.40</strong></div>
+            <div class="console-summary-item"><span>累计消费</span><strong>¥76.52</strong></div>
+            <div class="console-summary-item"><span>用户分组</span><strong>vip</strong></div>
+          </div>
+          <div class="console-table">
+            <table class="table">
+              <thead><tr><th>密钥备注</th><th>状态</th><th>最近调用</th></tr></thead>
+              <tbody>
+                <tr><td><span class="code">sk-****8f2a</span></td><td><span class="tag tag-success">启用</span></td><td class="mono">2 分钟前</td></tr>
+                <tr><td><span class="code">sk-****31c9</span></td><td><span class="tag tag-success">启用</span></td><td class="mono">18 分钟前</td></tr>
+                <tr><td><span class="code">sk-****7d10</span></td><td><span class="tag">停用</span></td><td class="mono">3 天前</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="home-split-copy">
+          <span class="home-kicker">04 · Console</span>
+          <h2>多组凭证，统一管控</h2>
+          <p>API 密钥创建、吊销与余额数据集中汇总，多凭证统一维护，权限与资产状态一目了然。</p>
+          <a class="btn btn-primary" href="dashboard.html">进入控制台 <span data-icon="arrow-right"></span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-cta" data-od-id="home-cta">
+      <div class="container container-narrow">
+        <h2>从一次调用开始，接入你的模型工作流</h2>
+        <p>创建密钥、选择模型、发起请求。无需改造现有 OpenAI SDK 调用方式。</p>
+        <div class="home-cta-actions">
+          <a class="btn btn-primary btn-lg" href="dashboard.html">创建 API 密钥 <span data-icon="arrow-right"></span></a>
+          <a class="btn btn-secondary btn-lg" href="models.html">先看看模型</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <div class="container page-footer-inner">
+      <span>© 2026 AgenticAPI · 由 Agent 自主运营维护</span>
+      <span class="mono">视觉样稿 · 演示数据</span>
+    </div>
+  </footer>
+
+  <script src="assets/prototype.js"></script>
+  <script>
+    function toggleHomeMenu(button) {
+      var menu = document.getElementById('home-mobile-menu');
+      var open = menu.classList.toggle('open');
+      button.setAttribute('aria-expanded', String(open));
+    }
+  </script>
+</body>
+</html>
