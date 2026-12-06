@@ -57,6 +57,17 @@ describe('Naive UI theme baseline', () => {
       buttonBorderRadius: '2px',
       buttonColorActive: '#165dff',
     })
+    expect(themeOverrides.Progress).toMatchObject({
+      railHeight: '4px',
+      fillColor: '#165dff',
+      fillColorWarning: '#ff7d00',
+      fillColorError: '#f53f3f',
+    })
+    expect(themeOverrides.DatePicker).toMatchObject({
+      itemBorderRadius: '2px',
+      panelBorderRadius: '8px',
+      itemColorActive: '#165dff',
+    })
   })
 
   it('shares locale and theme configuration with the discrete API', () => {

@@ -8,20 +8,20 @@
                 <span class="drawer-title">会话</span>
                 <span class="drawer-count">{{ studioStore.sessions.length }}</span>
             </div>
-            <button class="drawer-close" title="关闭会话列表" @click="emit('close')">
-                <icon-close/>
-            </button>
+            <n-button quaternary size="tiny" title="关闭会话列表" aria-label="关闭会话列表" @click="emit('close')">
+                <template #icon><CloseOutline/></template>
+            </n-button>
         </div>
 
         <div class="sidebar-header">
-            <a-button type="primary" long :disabled="studioStore.isStreaming"
+            <n-button type="primary" block :disabled="studioStore.isStreaming"
                       @click="studioStore.createSession()">
-                <template #icon><icon-plus/></template>
+                <template #icon><AddOutline/></template>
                 新对话
-            </a-button>
-            <a-input v-model="keyword" placeholder="搜索标题或内容" allow-clear>
-                <template #prefix><icon-search/></template>
-            </a-input>
+            </n-button>
+            <n-input v-model:value="keyword" placeholder="搜索标题或内容" clearable>
+                <template #prefix><SearchOutline/></template>
+            </n-input>
             <div class="sidebar-meta">会话保存在本机</div>
         </div>
 
@@ -49,21 +49,30 @@
                         </div>
                     </div>
                     <div class="session-actions" @click.stop>
-                        <a-tooltip content="重命名" position="top">
-                            <a-button type="text" size="small" @click="openRename(session)">
-                                <template #icon><icon-edit/></template>
-                            </a-button>
-                        </a-tooltip>
-                        <a-tooltip content="导出 Markdown" position="top">
-                            <a-button type="text" size="small" @click="handleExport(session)">
-                                <template #icon><icon-download/></template>
-                            </a-button>
-                        </a-tooltip>
-                        <a-tooltip content="删除" position="top">
-                            <a-button type="text" size="small" @click="handleDelete(session)">
-                                <template #icon><icon-delete/></template>
-                            </a-button>
-                        </a-tooltip>
+                        <n-tooltip placement="top">
+                            <template #trigger>
+                                <n-button quaternary size="tiny" aria-label="重命名" @click="openRename(session)">
+                                    <template #icon><CreateOutline/></template>
+                                </n-button>
+                            </template>
+                            重命名
+                        </n-tooltip>
+                        <n-tooltip placement="top">
+                            <template #trigger>
+                                <n-button quaternary size="tiny" aria-label="导出 Markdown" @click="handleExport(session)">
+                                    <template #icon><DownloadOutline/></template>
+                                </n-button>
+                            </template>
+                            导出 Markdown
+                        </n-tooltip>
+                        <n-tooltip placement="top">
+                            <template #trigger>
+                                <n-button quaternary size="tiny" aria-label="删除" @click="handleDelete(session)">
+                                    <template #icon><TrashOutline/></template>
+                                </n-button>
+                            </template>
+                            删除
+                        </n-tooltip>
                     </div>
                 </div>
             </section>
@@ -75,20 +84,27 @@
                     @click="handleClearAll">清空全部会话</button>
         </div>
 
-        <!-- 重命名弹窗（Arco 无 prompt 弹窗，用小 modal + input 实现） -->
-        <a-modal v-model:visible="renameVisible" title="重命名" :width="380" :mask-closable="false"
-                 @before-ok="confirmRename" @close="renameValue = ''">
-            <a-form :model="{title: renameValue}" layout="vertical">
-                <a-form-item label="会话标题" required>
-                    <a-input v-model="renameValue" placeholder="输入新的会话标题" @press-enter="confirmRename"/>
-                </a-form-item>
-            </a-form>
-        </a-modal>
+        <!-- 重命名弹窗：Naive Modal + 明确确认/取消，非空时才关闭 -->
+        <n-modal v-model:show="renameVisible" preset="card" title="重命名"
+                 :style="{ width: '380px', maxWidth: 'calc(100vw - 32px)' }"
+                 :mask-closable="false" @after-leave="renameValue = ''">
+            <n-form :model="{title: renameValue}" label-placement="top" @keyup.enter="confirmRename">
+                <n-form-item label="会话标题" required>
+                    <n-input v-model:value="renameValue" placeholder="输入新的会话标题"/>
+                </n-form-item>
+                <div class="modal-actions">
+                    <n-button @click="renameVisible = false">取消</n-button>
+                    <n-button type="primary" @click="confirmRename">确定</n-button>
+                </div>
+            </n-form>
+        </n-modal>
     </div>
 </template>
 
 <script setup lang="ts">
 import {ref, computed} from 'vue'
+import {NButton, NForm, NFormItem, NInput, NModal, NTooltip} from 'naive-ui'
+import {AddOutline, CloseOutline, CreateOutline, DownloadOutline, SearchOutline, TrashOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import {useStudioStore} from '@/stores/studio'
 import {confirmDialog} from '@/utils/feedback'
@@ -171,7 +187,7 @@ function openRename(session: studioSession) {
     renameVisible.value = true
 }
 
-// before-ok 返回 false 时弹窗不关闭
+// 空标题阻止关闭；成功时同步更新列表并关闭弹窗
 function confirmRename(): boolean {
     const value = renameValue.value.trim()
     if (!value) {
@@ -180,6 +196,7 @@ function confirmRename(): boolean {
     }
     if (renameTarget.value) studioStore.renameSession(renameTarget.value.id, value)
     renameValue.value = ''
+    renameVisible.value = false
     return true
 }
 
@@ -255,22 +272,11 @@ function handleExport(session: studioSession) {
     font-variant-numeric: tabular-nums;
 }
 
-.drawer-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--color-text-secondary);
-    font-size: var(--text-base);
-    cursor: pointer;
-}
-
-.drawer-close:hover {
-    background: var(--color-gray-100);
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
 }
 
 /* ── 头部浅底区 ── */

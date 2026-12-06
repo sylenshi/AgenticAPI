@@ -22,7 +22,7 @@ const props = defineProps<{
 const chartRef = ref<HTMLDivElement>()
 let chart: echarts.ECharts | null = null
 
-// 曲线配色取自 Arco Design 调色板（与全站令牌一致）
+// 曲线配色与 styles/variables.css 的项目令牌保持一致
 const PALETTE = ['#165DFF', '#00B42A', '#FF7D00', '#F53F3F', '#14C9C9', '#722ED1', '#F77234', '#F759AB']
 
 function render() {

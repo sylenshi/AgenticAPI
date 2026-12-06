@@ -9,10 +9,9 @@
                     <div v-if="msg.role === 'user'" class="user-block">
                         <div class="bubble user-bubble">
                             <div v-if="msg.images?.length" class="bubble-images">
-                                <!-- a-image 自带点击放大预览 -->
-                                <a-image v-for="img in msg.images" :key="img.id" :src="img.dataUrl"
+                                <n-image v-for="img in msg.images" :key="img.id" :src="img.dataUrl"
                                          :alt="img.fileName" width="96" height="96" class="bubble-image"
-                                         footer-position="outer"/>
+                                         object-fit="cover"/>
                             </div>
                             <div v-if="msg.content" class="bubble-text">{{ msg.content }}</div>
                         </div>
@@ -39,7 +38,7 @@
                             <!-- 联网搜索状态条：搜索中显示关键词，完成后显示累计次数 -->
                             <div v-if="msg.searches?.length" class="search-status" :class="{searching: searchingQuery(msg) !== null}">
                                 <span v-if="searchingQuery(msg) !== null" class="search-spinner"></span>
-                                <icon-search v-else class="search-icon"/>
+                                <SearchOutline v-else class="search-icon"/>
                                 <span v-if="searchingQuery(msg) !== null" class="search-text">
                                     正在联网搜索：{{ searchingQuery(msg) }}…
                                 </span>
@@ -71,13 +70,13 @@
                                 </span>
                                 <span v-else></span>
                                 <span class="message-actions">
-                                    <a-button type="text" size="mini" title="复制" @click="handleCopy(msg.content)">
-                                        <template #icon><icon-copy/></template>
-                                    </a-button>
-                                    <a-button v-if="showRegenerate && msg.content && index === messages.length - 1 && !isStreaming"
-                                              type="text" size="mini" title="重新生成" @click="emit('regenerate')">
-                                        <template #icon><icon-refresh/></template>
-                                    </a-button>
+                                    <n-button quaternary size="tiny" title="复制" aria-label="复制回复" @click="handleCopy(msg.content)">
+                                        <template #icon><CopyOutline/></template>
+                                    </n-button>
+                                    <n-button v-if="showRegenerate && msg.content && index === messages.length - 1 && !isStreaming"
+                                              quaternary size="tiny" title="重新生成" aria-label="重新生成回复" @click="emit('regenerate')">
+                                        <template #icon><RefreshOutline/></template>
+                                    </n-button>
                                 </span>
                             </div>
                         </div>
@@ -90,7 +89,7 @@
         <transition name="fade">
             <button v-if="showScrollBtn" class="scroll-bottom-btn" title="回到底部"
                     @click="scrollToBottom(true)">
-                <icon-down/>
+                <ArrowDownOutline/>
             </button>
         </transition>
     </div>
@@ -98,6 +97,8 @@
 
 <script setup lang="ts">
 import {nextTick, ref, reactive, watch, computed, onMounted} from 'vue'
+import {NImage, NButton} from 'naive-ui'
+import {ArrowDownOutline, CopyOutline, RefreshOutline, SearchOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import MarkdownIt from 'markdown-it'
 import LobeIcon from '@/components/common/LobeIcon.vue'

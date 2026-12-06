@@ -5,41 +5,38 @@
             <span class="model-icon-wrap">
                 <LobeIcon :name="selectedModel?.icon" :fallback="selectedModel?.name || selectedModel?.label" :size="18"/>
             </span>
-            <a-select v-model="studioStore.selectedModelName"
+            <n-select :value="studioStore.selectedModelName"
                       class="model-select"
                       placeholder="选择模型"
-                      allow-search
+                      filterable
                       aria-label="选择模型"
+                      :options="modelOptions"
+                      :render-label="renderModelOption"
                       :disabled="!allowedModels.length"
-                      @change="studioStore.persistModel()">
-                <a-optgroup v-for="group in modelGroups" :key="group.label" :label="group.label">
-                    <a-option v-for="model in group.models" :key="model.name" :value="model.name"
-                              :label="model.name || model.label">
-                        <div class="model-option">
-                            <LobeIcon :name="model.icon" :fallback="model.name || model.label" :size="18"/>
-                            <span class="model-option-name">{{ model.name || model.label }}</span>
-                        </div>
-                    </a-option>
-                </a-optgroup>
-            </a-select>
+                      @update:value="handleModelChange">
+            </n-select>
         </div>
 
-        <a-tooltip :content="contextTooltip" position="top">
-            <div class="context-preview" :class="{warning: contextPercent >= 80}">
-                <div class="context-head">
-                    <span class="context-label">上下文</span>
-                    <span class="context-value">{{ sessionTotal.toLocaleString() }} / {{ maxTokensLimit.toLocaleString() }}</span>
+        <n-tooltip placement="top">
+            <template #trigger>
+                <div class="context-preview" :class="{warning: contextPercent >= 80}">
+                    <div class="context-head">
+                        <span class="context-label">上下文</span>
+                        <span class="context-value">{{ sessionTotal.toLocaleString() }} / {{ maxTokensLimit.toLocaleString() }}</span>
+                    </div>
+                    <div class="context-track">
+                        <span class="context-fill" :style="{width: contextPercent + '%'}"></span>
+                    </div>
                 </div>
-                <div class="context-track">
-                    <span class="context-fill" :style="{width: contextPercent + '%'}"></span>
-                </div>
-            </div>
-        </a-tooltip>
+            </template>
+            {{ contextTooltip }}
+        </n-tooltip>
     </div>
 </template>
 
 <script setup lang="ts">
-import {computed, watch} from 'vue'
+import {computed, h, watch} from 'vue'
+import {NSelect, NTooltip} from 'naive-ui'
 import LobeIcon from '@/components/common/LobeIcon.vue'
 import {useStudioStore} from '@/stores/studio'
 import {useUserStore} from '@/stores/user'
@@ -68,6 +65,27 @@ const modelGroups = computed(() => {
     }
     return groups
 })
+
+const modelOptions = computed(() => modelGroups.value.map(group => ({
+    label: group.label,
+    children: group.models.map(model => ({
+        label: model.name || model.label,
+        value: model.name,
+        icon: model.icon,
+    })),
+})))
+
+function renderModelOption(option: { label: string; value: string; icon?: string }) {
+    return h('div', { class: 'model-option' }, [
+        h(LobeIcon, { name: option.icon, fallback: option.label, size: 18 }),
+        h('span', { class: 'model-option-name' }, option.label),
+    ])
+}
+
+function handleModelChange(value: string) {
+    studioStore.selectedModelName = value
+    studioStore.persistModel()
+}
 
 const maxTokensLimit = computed(() => {
     const limit = selectedModel.value?.maxTokens
@@ -131,21 +149,10 @@ watch(
     background: var(--color-violet-lighter);
 }
 
-:deep(.model-select) {
+.model-select {
     width: 210px;
     min-width: 0;
     flex: 0 0 210px;
-}
-
-:deep(.model-select.arco-select-view) {
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-}
-
-:deep(.model-select.arco-select-view:hover) {
-    border-color: var(--color-border-hover);
-    background: var(--color-white);
 }
 
 .model-option {
@@ -216,7 +223,7 @@ watch(
         flex: 1 1 180px;
     }
 
-    :deep(.model-select) {
+    .model-select {
         width: 100%;
         flex: 1 1 auto;
     }

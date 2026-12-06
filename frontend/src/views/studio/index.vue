@@ -17,11 +17,13 @@
             <!-- 会话标题条：折叠入口并入标题栏，取代原先贴在内容边缘的悬浮细条 -->
             <div class="studio-bar">
                 <div class="bar-left">
-                    <button class="bar-icon-btn" :title="sidebarOpen ? '收起会话列表' : '展开会话列表'"
-                            @click="sidebarOpen = !sidebarOpen">
-                        <icon-menu/>
+                    <n-button quaternary size="tiny" class="bar-icon-btn"
+                             :title="sidebarOpen ? '收起会话列表' : '展开会话列表'"
+                             :aria-label="sidebarOpen ? '收起会话列表' : '展开会话列表'"
+                             @click="sidebarOpen = !sidebarOpen">
+                        <template #icon><MenuOutline/></template>
                         <span class="bar-nav-label">会话</span>
-                    </button>
+                    </n-button>
                     <span class="bar-divider"></span>
                     <span class="bar-session" :title="studioStore.currentSession?.title">
                         {{ studioStore.currentSession?.title || '未命名会话' }}
@@ -45,6 +47,8 @@
 
 <script setup lang="ts">
 import {computed, ref, onMounted, onBeforeUnmount} from 'vue'
+import {NButton} from 'naive-ui'
+import {MenuOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import SessionSidebar from '@/components/studio/SessionSidebar.vue'
 import ChatMessages from '@/components/studio/ChatMessages.vue'

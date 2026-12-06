@@ -9,20 +9,21 @@
             <h3>{{ agentStore.currentSession.title }}</h3>
           </div>
           <div class="chat-header-actions">
-            <a-tooltip content="导出当前会话记录（Markdown，含工具调用与审批轨迹），任务执行中也可导出">
-              <a-button type="outline" size="small" :loading="exporting" @click="exportSession">
-                <template #icon><icon-download/></template>
-                导出会话
-              </a-button>
-            </a-tooltip>
-            <a-select :model-value="agentStore.currentModel" size="small"
-                      :style="{width: '280px'}" placeholder="切换驱动模型（下一轮生效）"
+            <n-tooltip placement="top">
+              <template #trigger>
+                <n-button size="small" :loading="exporting" @click="exportSession">
+                  <template #icon><DownloadOutline/></template>
+                  导出会话
+                </n-button>
+              </template>
+              导出当前会话记录（Markdown，含工具调用与审批轨迹），任务执行中也可导出
+            </n-tooltip>
+            <n-select :value="agentStore.currentModel" size="small"
+                      class="model-select" placeholder="切换驱动模型（下一轮生效）"
                       :disabled="busy"
-                      @change="(v: any) => agentStore.patchSession({modelName: String(v)})">
-              <a-option v-for="m in availableModels" :key="m.name" :value="m.name">
-                {{ m.name }}
-              </a-option>
-            </a-select>
+                      :options="availableModels.map(model => ({ label: model.name, value: model.name }))"
+                      @update:value="(value: string) => agentStore.patchSession({modelName: value})">
+            </n-select>
           </div>
         </header>
 
@@ -31,7 +32,7 @@
                       :is-streaming="agentStore.isStreaming" :show-regenerate="false"
                       @approve-tool="onApprove"/>
         <div v-else class="chat-empty chat-empty-session">
-          <icon-robot class="empty-icon"/>
+          <HardwareChipOutline class="empty-icon"/>
           <h3>新会话已就绪</h3>
           <p>在下方输入框描述运维目标即可开始，例如：<br>「巡检全部渠道并把异常的停用」「统计 logs 表占用并清理 90 天前的日志」</p>
         </div>
@@ -40,7 +41,7 @@
           <span class="continue-text">
             {{ agentStore.pausedReason === 'cost_limit' ? '任务已达成本上限，Agent 已小结收尾' : '任务已达轮数上限，Agent 已小结收尾' }}
           </span>
-          <a-button type="primary" size="small" @click="continueTask">继续任务</a-button>
+          <n-button type="primary" size="small" @click="continueTask">继续任务</n-button>
         </div>
         <AgentInput ref="inputRef" :is-streaming="busy"
                     @send="onSend" @stop="agentStore.stop()"/>
@@ -48,11 +49,11 @@
 
       <!-- 无会话时的空态引导 -->
       <div v-else class="chat-empty">
-        <icon-robot class="empty-icon"/>
+        <HardwareChipOutline class="empty-icon"/>
         <h3>站点维护 Agent</h3>
         <p>用一句话完成复合运维：测渠道、巡检模型、查额度水位、统计并清理数据表。<br>
           写操作是否需要你确认由右侧「审批档位」决定，删除类高危操作默认必弹。</p>
-        <a-button type="primary" @click="agentStore.createSession()">开始新会话</a-button>
+        <n-button type="primary" @click="agentStore.createSession()">开始新会话</n-button>
       </div>
     </section>
 
@@ -61,14 +62,14 @@
       <div class="panel-section">
         <div class="panel-title">会话</div>
         <div class="session-actions">
-          <a-button type="primary" size="small" @click="agentStore.createSession()">
-            <template #icon><icon-plus/></template>
+          <n-button type="primary" size="small" @click="agentStore.createSession()">
+            <template #icon><AddOutline/></template>
             新建会话
-          </a-button>
-          <a-button type="outline" size="small" status="danger" @click="confirmClear">
-            <template #icon><icon-delete/></template>
+          </n-button>
+          <n-button size="small" type="error" @click="confirmClear">
+            <template #icon><TrashOutline/></template>
             清空
-          </a-button>
+          </n-button>
         </div>
         <!-- 透明滚动容器：只露出最近 3 条会话，更早的在容器内滚动查找 -->
         <div class="session-list-scroll">
@@ -90,20 +91,17 @@
 
       <div class="panel-section">
         <div class="panel-title">审批档位</div>
-        <a-select :model-value="agentStore.currentSession?.approvalMode || 'confirm_all'" size="small"
-                  :style="{width: '100%'}"
-                  @change="(v: any) => agentStore.patchSession({approvalMode: String(v)})">
-          <a-option value="confirm_all">需要审批</a-option>
-          <a-option value="confirm_critical">部分审批</a-option>
-          <a-option value="full">完全权限</a-option>
-        </a-select>
+        <n-select :value="agentStore.currentSession?.approvalMode || 'confirm_all'" size="small"
+                  :options="approvalModeOptions"
+                  @update:value="(value: string) => agentStore.patchSession({approvalMode: value})">
+        </n-select>
         <div class="panel-desc approval-mode-desc">{{ approvalModeDesc }}</div>
       </div>
 
       <div class="panel-section">
         <div class="panel-title">上下文水位</div>
         <template v-if="contextLength">
-          <a-progress :percent="contextPercent" size="small" :show-text="false" :status="contextStatus"/>
+          <n-progress :percentage="contextPercent * 100" size="small" :show-indicator="false" :status="contextStatus"/>
           <div class="context-text">
             {{ formatTokens(agentStore.contextTokens || 0) }} / {{ formatTokens(contextLength) }} tokens
             （{{ Math.round(contextPercent * 100) }}%）
@@ -115,30 +113,41 @@
       <div class="panel-section">
         <div class="panel-title">帮助</div>
         <div class="help-actions">
-          <a-button type="outline" size="small" @click="usageVisible = true">
-            <template #icon><icon-bulb/></template>
+          <n-button size="small" @click="usageVisible = true">
+            <template #icon><BulbOutline/></template>
             提示
-          </a-button>
-          <a-button type="outline" size="small" status="warning" @click="safetyVisible = true">
-            <template #icon><icon-safe/></template>
+          </n-button>
+          <n-button size="small" type="warning" @click="safetyVisible = true">
+            <template #icon><ShieldCheckmarkOutline/></template>
             安全
-          </a-button>
+          </n-button>
         </div>
       </div>
     </aside>
 
     <!-- 使用提示 / 安全提示弹窗（markdown 渲染） -->
-    <a-modal v-model:visible="usageVisible" title="使用提示" :width="560" :footer="false">
+    <n-modal v-model:show="usageVisible" preset="card" title="使用提示"
+             :style="{ width: '560px', maxWidth: 'calc(100vw - 32px)' }">
       <div class="help-md" v-html="usageHtml"></div>
-    </a-modal>
-    <a-modal v-model:visible="safetyVisible" title="安全提示" :width="560" :footer="false">
+    </n-modal>
+    <n-modal v-model:show="safetyVisible" preset="card" title="安全提示"
+             :style="{ width: '560px', maxWidth: 'calc(100vw - 32px)' }">
       <div class="help-md" v-html="safetyHtml"></div>
-    </a-modal>
+    </n-modal>
   </div>
 </template>
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import {NButton, NModal, NProgress, NSelect, NTooltip} from 'naive-ui'
+import {
+  AddOutline,
+  BulbOutline,
+  DownloadOutline,
+  HardwareChipOutline,
+  ShieldCheckmarkOutline,
+  TrashOutline,
+} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import MarkdownIt from 'markdown-it'
 import ChatMessages from '@/components/studio/ChatMessages.vue'
@@ -209,6 +218,12 @@ const safetyHtml = md.render(`
 const availableModels = computed(() =>
     (modelListStore.totalModelList || []).filter(m => (m as any).status !== 0))
 
+const approvalModeOptions = [
+  {label: '需要审批', value: 'confirm_all'},
+  {label: '部分审批', value: 'confirm_critical'},
+  {label: '完全权限', value: 'full'},
+]
+
 /** ═══════════ 审批档位（三档位 × 只读/普通写/关键操作查表）═══════════ */
 const approvalModeDesc = computed(() => ({
   confirm_all: '需要审批：所有写操作（含沙箱命令）都弹审批卡',
@@ -233,10 +248,10 @@ const contextPercent = computed(() => {
   const used = agentStore.contextTokens || 0
   return contextLength.value > 0 ? Math.min(1, used / contextLength.value) : 0
 })
-const contextStatus = computed(() => {
-  if (contextPercent.value >= 0.9) return 'danger'
+const contextStatus = computed<'error' | 'warning' | 'success'>(() => {
+  if (contextPercent.value >= 0.9) return 'error'
   if (contextPercent.value >= 0.7) return 'warning'
-  return 'normal'
+  return 'success'
 })
 /** token 读数千分位（无读数时显示 0） */
 function formatTokens(n: number): string {
@@ -458,11 +473,16 @@ async function exportSession() {
 
 /* 头部右侧操作区：导出会话 + 模型选择器（导出不随任务占用禁用，执行中恰是排查导出场景） */
 .chat-header-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
 }
+
+.model-select {
+    width: 280px;
+}
+
 
 .chat-title {
   display: flex;
@@ -663,6 +683,21 @@ async function exportSession() {
   background: var(--color-gray-100);
   color: var(--color-text);
   font-weight: var(--font-medium);
+}
+
+@media (max-width: 768px) {
+    .chat-header {
+        flex-wrap: wrap;
+    }
+
+    .chat-header-actions {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .model-select {
+        width: 100%;
+    }
 }
 
 /* 窄屏：右侧合并面板整体收起，对话区独占（简单响应式） */

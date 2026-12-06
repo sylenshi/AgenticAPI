@@ -9,14 +9,14 @@
     <div class="toolbar-row">
       <span class="input-hint">Enter 发送 · Shift+Enter 换行</span>
       <div class="toolbar-right">
-        <a-button v-if="!isStreaming" type="primary" size="small" :disabled="!canSend" @click="trySend">
-          <template #icon><icon-send/></template>
+        <n-button v-if="!isStreaming" type="primary" size="small" :disabled="!canSend" @click="trySend">
+          <template #icon><SendOutline/></template>
           发送
-        </a-button>
-        <a-button v-else status="danger" size="small" @click="emit('stop')">
-          <template #icon><icon-record-stop/></template>
+        </n-button>
+        <n-button v-else type="error" size="small" @click="emit('stop')">
+          <template #icon><StopCircleOutline/></template>
           停止
-        </a-button>
+        </n-button>
       </div>
     </div>
   </div>
@@ -24,6 +24,8 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue'
+import {NButton} from 'naive-ui'
+import {SendOutline, StopCircleOutline} from '@vicons/ionicons5'
 
 const props = defineProps<{ isStreaming: boolean }>()
 const emit = defineEmits<{ send: [text: string]; stop: [] }>()

@@ -2,7 +2,7 @@
 <template>
   <div class="approval-card" :class="[`risk-${confirm.riskLevel.toLowerCase()}`, confirm.status]">
     <div class="approval-head">
-      <span class="risk-tag" :class="confirm.riskLevel.toLowerCase()">{{ riskLabel }}</span>
+      <n-tag :type="riskTagType" size="small" :bordered="false" class="risk-tag">{{ riskLabel }}</n-tag>
       <span class="approval-tool">{{ confirm.tool }}</span>
       <span v-if="confirm.status === 'pending'" class="approval-countdown">
         {{ countdown > 0 ? `${countdown}s 后自动拒绝` : '已到时，等待服务端超时处理…' }}
@@ -25,16 +25,17 @@
     </div>
 
     <div v-if="confirm.status === 'pending'" class="approval-actions">
-      <a-button size="small" :disabled="submitting || countdown <= 0" @click="onResolve(false)">拒绝</a-button>
-      <a-button size="small" type="primary" :loading="submitting" :disabled="countdown <= 0"
-                :status="confirm.riskLevel === 'L2' ? 'warning' : 'normal'"
-                @click="onResolve(true)">批准执行</a-button>
+      <n-button size="small" :disabled="submitting || countdown <= 0" @click="onResolve(false)">拒绝</n-button>
+      <n-button size="small" :type="confirm.riskLevel === 'L2' ? 'warning' : 'primary'"
+                :loading="submitting" :disabled="countdown <= 0"
+                @click="onResolve(true)">批准执行</n-button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
+import {NButton, NTag} from 'naive-ui'
 import type {agentConfirmState} from '@/types'
 
 const props = defineProps<{ confirm: agentConfirmState }>()
@@ -54,6 +55,15 @@ const riskLabel = computed(() => ({
     L1: '写操作',
     L0: '只读',
 }[props.confirm.riskLevel] ?? '操作'))
+
+const riskTagType = computed(() => {
+    switch (props.confirm.riskLevel) {
+        case 'L2': return 'error' as const
+        case 'L1': return 'warning' as const
+        case 'L0': return 'info' as const
+        default: return 'default' as const
+    }
+})
 
 const verdictText = computed(() => ({
     approved: '已批准',
@@ -125,17 +135,10 @@ onBeforeUnmount(() => {
 }
 
 .risk-tag {
-  padding: 1px 8px;
-  border-radius: var(--radius-sm);
-  font-weight: var(--font-semibold);
-  font-size: 11px;
-  background: var(--color-warning);
-  color: var(--color-white);
+    font-weight: var(--font-semibold);
+    font-size: 11px;
 }
 
-.risk-tag.l2 {
-  background: var(--color-error);
-}
 
 .approval-tool {
   font-family: var(--font-mono);

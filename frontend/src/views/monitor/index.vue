@@ -8,9 +8,9 @@
     </header>
 
     <div class="monitor-body">
-      <a-tabs v-model:active-key="activeTab" lazy-load @change="handleTabChange">
+      <n-tabs v-model:value="activeTab" @update:value="handleTabChange">
         <!-- ══════════ 标签一：对话数据 ══════════ -->
-        <a-tab-pane key="chats" title="对话数据">
+        <n-tab-pane name="chats" tab="对话数据" display-directive="show:lazy">
           <!-- 全站累计 token 卡片 -->
           <div class="stat-cards">
             <div v-for="card in siteCards" :key="card.label" class="stat-card" :class="card.tone">
@@ -22,58 +22,51 @@
 
           <!-- 对话记录筛选栏 -->
           <div class="filter-bar">
-            <a-space>
-              <a-input
+            <div class="filter-controls">
+              <n-input
                   v-if="userStore.isAdmin"
-                  v-model="chatFilter.username" placeholder="用户名筛选" allow-clear :style="{width: 160}"
-                  @press-enter="searchChats" @clear="searchChats"
+                  v-model:value="chatFilter.username" placeholder="用户名筛选" clearable
+                  class="control-160"
+                  @keyup.enter="searchChats" @clear="searchChats"
               />
-              <a-input
-                  v-model="chatFilter.model" placeholder="模型名筛选" allow-clear :style="{width: 180}"
-                  @press-enter="searchChats" @clear="searchChats"
+              <n-input
+                  v-model:value="chatFilter.model" placeholder="模型名筛选" clearable
+                  class="control-180"
+                  @keyup.enter="searchChats" @clear="searchChats"
               />
-              <a-button type="primary" @click="searchChats">
-                <template #icon>
-                  <icon-search/>
-                </template>
+              <n-button type="primary" @click="searchChats">
+                <template #icon><SearchOutline/></template>
                 查询
-              </a-button>
-            </a-space>
+              </n-button>
+            </div>
             <p class="filter-tip">注：由于部分上游渠道不返回缓存 tokens 数量，因此缓存 tokens 的统计数量存在偏差</p>
           </div>
 
           <!-- 对话记录表格（行展开查看全文） -->
-          <a-table
-              :data="chatList" :loading="chatLoading" :columns="chatColumns" row-key="id"
-              :bordered="{wrapper: true}" :pagination="false" :scroll="{x: 920}"
-          >
-            <template #time="{ record }">{{ formatTime(record.createTime) }}</template>
-            <template #cost="{ record }"><span :title="record.cost">{{ formatAmount(record.cost) }}</span></template>
-            <template #duration="{ record }">{{ formatDuration(record.durationMs) }}</template>
-            <!-- 新增：详情操作列 -->
-            <template #detail="{ record }">
-              <a-button type="text" size="small" @click="openChatDetail(record)">查看</a-button>
-            </template>
-          </a-table>
-          <a-drawer
-              v-model:visible="chatDetailVisible"
+          <n-data-table
+              :data="chatList" :loading="chatLoading" :columns="chatColumns"
+              :row-key="(row: chatRecordSchema) => row.id"
+              :pagination="false" :scroll-x="920" :bordered="true"
+          />
+          <n-drawer
+              v-model:show="chatDetailVisible"
               :title="`对话详情${selectedChat?.modelName ? '：' + selectedChat.modelName : ''}`"
-              :width="620"
+              width="min(620px, calc(100vw - 32px))"
               :mask-closable="true"
-              unmount-on-close
+              display-directive="if"
           >
             <template v-if="selectedChat">
               <!-- 概要信息，方便对照 -->
-              <a-descriptions :column="2" size="small" bordered style="margin-bottom: var(--space-3)">
-                <a-descriptions-item label="时间">{{ formatTime(selectedChat.createTime) }}</a-descriptions-item>
-                <a-descriptions-item label="用户">{{ selectedChat.username }}</a-descriptions-item>
-                <a-descriptions-item label="模型">{{ selectedChat.modelName }}</a-descriptions-item>
-                <a-descriptions-item label="输入/输出/缓存">
+              <n-descriptions :column="2" size="small" bordered label-placement="left" style="margin-bottom: var(--space-3)">
+                <n-descriptions-item label="时间">{{ formatTime(selectedChat.createTime) }}</n-descriptions-item>
+                <n-descriptions-item label="用户">{{ selectedChat.username }}</n-descriptions-item>
+                <n-descriptions-item label="模型">{{ selectedChat.modelName }}</n-descriptions-item>
+                <n-descriptions-item label="输入/输出/缓存">
                   {{ selectedChat.promptTokens }} / {{ selectedChat.completionTokens }} / {{ selectedChat.cacheTokens }}
-                </a-descriptions-item>
-                <a-descriptions-item label="费用"><span :title="String(selectedChat.cost ?? '')">{{ formatAmount(selectedChat.cost) }}</span></a-descriptions-item>
-                <a-descriptions-item label="耗时">{{ formatDuration(selectedChat.durationMs) }}</a-descriptions-item>
-              </a-descriptions>
+                </n-descriptions-item>
+                <n-descriptions-item label="费用"><span :title="String(selectedChat.cost ?? '')">{{ formatAmount(selectedChat.cost) }}</span></n-descriptions-item>
+                <n-descriptions-item label="耗时">{{ formatDuration(selectedChat.durationMs) }}</n-descriptions-item>
+              </n-descriptions>
 
               <div class="chat-detail">
                 <div class="chat-block">
@@ -90,91 +83,72 @@
                 </div>
               </div>
             </template>
-          </a-drawer>
-          <a-pagination
-              v-model:current="chatPage"
+          </n-drawer>
+          <n-pagination
+              v-model:page="chatPage"
               v-model:page-size="chatPageSize"
-              :total="chatTotal" :page-size-options="[5, 10, 20]"
-              show-total show-page-size show-jumper class="table-pagination"
-          />
-        </a-tab-pane>
+              :item-count="chatTotal" :page-sizes="[5, 10, 20]"
+              show-size-picker show-quick-jumper class="table-pagination"
+          >
+            <template #prefix="{ itemCount }">共 {{ itemCount ?? 0 }} 条</template>
+          </n-pagination>
+        </n-tab-pane>
 
         <!-- ══════════ 标签二：调用日志 ══════════ -->
-        <a-tab-pane key="logs" title="调用日志">
+        <n-tab-pane name="logs" tab="调用日志" display-directive="show:lazy">
           <!-- 日志筛选栏 -->
           <div class="filter-bar">
-            <a-space>
-              <a-select v-model="logFilter.type" placeholder="日志类型" allow-clear :style="{width: 130}"
-                        @change="searchLogs">
-                <a-option label="API调用" value="api"/>
-                <a-option label="登录注册" value="login"/>
-                <a-option label="管理员操作" value="admin"/>
-                <a-option label="用户操作" value="user"/>
-              </a-select>
-              <a-input
-                  v-model="logFilter.keyword" placeholder="用户名 / 动作 / 详情" allow-clear :style="{width: 200}"
-                  @press-enter="searchLogs" @clear="searchLogs"
+            <div class="filter-controls">
+              <n-select v-model:value="logFilter.type" placeholder="日志类型" clearable class="control-130"
+                        :options="logTypeOptions" @update:value="searchLogs"/>
+              <n-input
+                  v-model:value="logFilter.keyword" placeholder="用户名 / 动作 / 详情" clearable class="control-200"
+                  @keyup.enter="searchLogs" @clear="searchLogs"
               />
-              <a-input
-                  v-model="logFilter.model" placeholder="模型名" allow-clear :style="{width: 150}"
-                  @press-enter="searchLogs" @clear="searchLogs"
+              <n-input
+                  v-model:value="logFilter.model" placeholder="模型名" clearable class="control-150"
+                  @keyup.enter="searchLogs" @clear="searchLogs"
               />
-              <a-range-picker
-                  v-model="logTimeRange" show-time format="YYYY-MM-DD HH:mm:ss"
-                  :style="{width: 'min(390px, 100%)'}"
+              <n-date-picker
+                  v-model:value="logTimeRange" type="datetimerange" clearable
+                  class="control-range"
               />
-              <a-button type="primary" @click="searchLogs">查询</a-button>
-              <a-button @click="resetLogFilter">重置</a-button>
-            </a-space>
+              <n-button type="primary" @click="searchLogs">查询</n-button>
+              <n-button @click="resetLogFilter">重置</n-button>
+            </div>
           </div>
 
           <!-- 日志表格 -->
-          <a-table
-              :data="logList" :loading="logLoading" :columns="logColumns" row-key="id"
-              :bordered="{wrapper: true}" :pagination="false" :scroll="{x: 1120}"
-          >
-            <template #time="{ record }">{{ formatTime(record.createTime) }}</template>
-            <template #type="{ record }">
-              <a-tag :color="logTypeTag[record.type] ?? 'gray'" size="small">
-                {{ logTypeName[record.type] ?? record.type }}
-              </a-tag>
-            </template>
-            <template #tokens="{ record }">
-              {{ record.promptTokens }} / {{ record.completionTokens }} / {{ record.cacheTokens }}
-            </template>
-            <template #cost="{ record }"><span :title="record.cost">{{ formatAmount(record.cost) }}</span></template>
-            <template #duration="{ record }">{{ formatDuration(record.durationMs) }}</template>
-          </a-table>
-          <a-pagination
-              v-model:current="logPage"
-              v-model:page-size="logPageSize"
-              :total="logTotal" :page-size-options="[10, 20, 50]"
-              show-total show-page-size show-jumper class="table-pagination"
+          <n-data-table
+              :data="logList" :loading="logLoading" :columns="logColumns"
+              :row-key="(row: logItemSchema) => row.id"
+              :pagination="false" :scroll-x="1120" :bordered="true"
           />
-        </a-tab-pane>
+          <n-pagination
+              v-model:page="logPage"
+              v-model:page-size="logPageSize"
+              :item-count="logTotal" :page-sizes="[10, 20, 50]"
+              show-size-picker show-quick-jumper class="table-pagination"
+          >
+            <template #prefix="{ itemCount }">共 {{ itemCount ?? 0 }} 条</template>
+          </n-pagination>
+        </n-tab-pane>
 
         <!-- ══════════ 标签三：数据看板 ══════════ -->
-        <a-tab-pane key="stats" title="数据看板">
+        <n-tab-pane name="stats" tab="数据看板" display-directive="show:lazy">
           <!-- 时间范围 / 粒度 / 刷新 -->
           <div class="filter-bar">
-            <a-space>
-              <a-range-picker
-                  v-model="statsTimeRange" show-time format="YYYY-MM-DD HH:mm:ss"
-                  :shortcuts="rangeShortcuts" :style="{width: 'min(390px, 100%)'}"
+            <div class="filter-controls">
+              <n-date-picker
+                  v-model:value="statsTimeRange" type="datetimerange" clearable
+                  :shortcuts="rangeShortcuts" class="control-range"
               />
-              <a-select v-model="granularity" :style="{width: 110}">
-                <a-option label="按小时" value="hour"/>
-                <a-option label="按天" value="day"/>
-                <a-option label="按周" value="week"/>
-                <a-option label="按月" value="month"/>
-              </a-select>
-              <a-button type="primary" :loading="statsLoading" @click="loadStats">
-                <template #icon>
-                  <icon-refresh/>
-                </template>
+              <n-select v-model:value="granularity" class="control-110" :options="granularityOptions"/>
+              <n-button type="primary" :loading="statsLoading" @click="loadStats">
+                <template #icon><RefreshOutline/></template>
                 刷新
-              </a-button>
-            </a-space>
+              </n-button>
+            </div>
             <p class="filter-tip">展示当前用户在所选时间范围内的用量，点击刷新获取最新数据</p>
           </div>
 
@@ -191,13 +165,12 @@
             <!-- 曲线维度选择：按模型拆分 + 可选总计 -->
             <div class="filter-bar">
               <span class="model-filter-label">曲线维度：</span>
-              <a-select
-                  v-model="selectedModels" multiple allow-clear :max-tag-count="3"
-                  placeholder="选择要对比的模型" :style="{width: 280}"
-              >
-                <a-option v-for="m in availableModels" :key="m" :value="m" :label="m"/>
-              </a-select>
-              <a-checkbox v-model="showTotal">显示总计曲线</a-checkbox>
+              <n-select
+                  v-model:value="selectedModels" multiple clearable :max-tag-count="3"
+                  placeholder="选择要对比的模型" class="control-280"
+                  :options="availableModels.map(name => ({ label: name, value: name }))"
+              />
+              <n-checkbox v-model:checked="showTotal">显示总计曲线</n-checkbox>
             </div>
 
             <!-- 2×2 折线图 -->
@@ -208,17 +181,36 @@
               </div>
             </div>
           </template>
-          <a-empty v-else-if="!statsLoading" description="所选时间范围内暂无调用数据" class="stats-empty"/>
-        </a-tab-pane>
-      </a-tabs>
+          <n-spin v-else-if="statsLoading" class="stats-loading" />
+          <n-empty v-else description="所选时间范围内暂无调用数据" class="stats-empty"/>
+        </n-tab-pane>
+      </n-tabs>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import {computed, onMounted, reactive, ref, watch} from 'vue'
+import {computed, h, onMounted, reactive, ref, watch} from 'vue'
+import {
+  NButton,
+  NCheckbox,
+  NDataTable,
+  NDatePicker,
+  NDescriptions,
+  NDescriptionsItem,
+  NDrawer,
+  NEmpty,
+  NInput,
+  NPagination,
+  NSelect,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  type DataTableColumns,
+} from 'naive-ui'
+import {RefreshOutline, SearchOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
-import type {TableColumnData} from '@arco-design/web-vue'
 import LineChart from '@/components/monitor/LineChart.vue'
 import {getErrorMessage} from '@/api/request'
 import {formatAmount} from '@/utils/format'
@@ -234,8 +226,8 @@ const userStore = useUserStore()
 const activeTab = ref('chats')
 const loadedTabs = reactive(new Set<string>())
 
-function handleTabChange(key: string | number | undefined) {
-  loadTab(String(key))
+function handleTabChange(key: string | number | null) {
+  if (key != null) loadTab(String(key))
 }
 
 function loadTab(name: string) {
@@ -268,9 +260,10 @@ function formatDuration(ms: number | null): string {
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`
 }
 
-/** Date / 选择器字符串 → 后端可解析的 "YYYY-MM-DD HH:mm:ss" 参数 */
-function toParam(d: Date | string): string {
-  if (typeof d === 'string') return d.replace('T', ' ').slice(0, 19)
+/** Date / 时间戳 / 选择器字符串 → 后端可解析的 "YYYY-MM-DD HH:mm:ss" 参数 */
+function toParam(value: Date | string | number): string {
+  if (typeof value === 'string') return value.replace('T', ' ').slice(0, 19)
+  const d = typeof value === 'number' ? new Date(value) : value
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
 }
@@ -293,16 +286,19 @@ const siteCards = computed(() => [
 ])
 
 // 列定义放在 computed 里：管理员登录信息异步回填后"用户"列能正确出现
-const chatColumns = computed<TableColumnData[]>(() => [
-  {title: '时间', slotName: 'time', width: 230},
+const chatColumns = computed<DataTableColumns<chatRecordSchema>>(() => [
+  {title: '时间', key: 'time', width: 230, render: (row) => formatTime(row.createTime)},
   ...(userStore.isAdmin
-      ? [{title: '用户', dataIndex: 'username', width: 110, ellipsis: true, tooltip: true}]
+      ? [{title: '用户', key: 'username', width: 110, ellipsis: {tooltip: true}}]
       : []),
-  {title: '模型', dataIndex: 'modelName', width: 150, ellipsis: true, tooltip: true, align: 'center'},
-  {title: '输入tokens', dataIndex: 'promptTokens', width: 100, align: 'center'},
-  {title: '输出tokens', dataIndex: 'completionTokens', width: 100, align: 'center'},
-  {title: '缓存tokens', dataIndex: 'cacheTokens', width: 100, align: 'center'},
-  {title: '详情', slotName: 'detail', width: 80, align: 'center', fixed: 'right'},  // 新增
+  {title: '模型', key: 'modelName', width: 150, ellipsis: {tooltip: true}, align: 'center'},
+  {title: '输入tokens', key: 'promptTokens', width: 100, align: 'center'},
+  {title: '输出tokens', key: 'completionTokens', width: 100, align: 'center'},
+  {title: '缓存tokens', key: 'cacheTokens', width: 100, align: 'center'},
+  {
+    title: '详情', key: 'detail', width: 80, align: 'center', fixed: 'right',
+    render: (row) => h(NButton, {quaternary: true, size: 'tiny', onClick: () => openChatDetail(row)}, {default: () => '查看'}),
+  },
 ]);
 
 async function loadSummary() {
@@ -363,25 +359,35 @@ const logPage = ref(1)
 const logPageSize = ref(10)
 const logLoading = ref(false)
 const logFilter = reactive({type: '', keyword: '', model: ''})
-// 时间范围选择器返回的值可能是 Date 或格式化字符串，清空时为 undefined，两种都交给 toParam 处理
-const logTimeRange = ref<[Date, Date] | [string, string] | undefined>(undefined)
+// Naive DatePicker 回传时间戳，清空时为 null；请求前仍统一转后端字符串
+const logTimeRange = ref<[number, number] | null>(null)
 
 const logTypeName: Record<string, string> = {api: 'API调用', login: '登录注册', admin: '管理员操作', user: '用户操作'}
-const logTypeTag: Record<string, string> = {
-  api: 'arcoblue', login: 'green', admin: 'orange', user: 'gray',
+const logTypeOptions = Object.entries(logTypeName).map(([value, label]) => ({label, value}))
+const logTypeTag: Record<string, 'info' | 'success' | 'warning' | 'default'> = {
+  api: 'info', login: 'success', admin: 'warning', user: 'default',
 }
 
-const logColumns: TableColumnData[] = [
-  {title: '时间', slotName: 'time', width: 230, align: 'center'},
-  {title: '类型', slotName: 'type', width: 100, align: 'center'},
-  {title: '用户', dataIndex: 'username', width: 180, ellipsis: true, tooltip: true, align: 'center'},
-  {title: '动作', dataIndex: 'action', width: 400, ellipsis: true, tooltip: true, align: 'center'},
-  {title: '详情', dataIndex: 'detail', width: 230, ellipsis: true, tooltip: true, align: 'center'},
-  {title: '模型', dataIndex: 'modelName', width: 130, ellipsis: true, tooltip: true, align: 'center'},
-  {title: '渠道', dataIndex: 'channelName', width: 100, ellipsis: true, tooltip: true, align: 'center'},
-  {title: '输入/输出/缓存', slotName: 'tokens', width: 200, align: 'center'},
-  {title: '费用', slotName: 'cost', width: 150, align: 'center'},
-  {title: '耗时', slotName: 'duration', width: 90, align: 'center'},
+const logColumns: DataTableColumns<logItemSchema> = [
+  {title: '时间', key: 'time', width: 230, align: 'center', render: (row) => formatTime(row.createTime)},
+  {
+    title: '类型', key: 'type', width: 100, align: 'center',
+    render: (row) => h(NTag, {type: logTypeTag[row.type] ?? 'default', size: 'small'}, {default: () => logTypeName[row.type] ?? row.type}),
+  },
+  {title: '用户', key: 'username', width: 180, ellipsis: {tooltip: true}, align: 'center'},
+  {title: '动作', key: 'action', width: 400, ellipsis: {tooltip: true}, align: 'center'},
+  {title: '详情', key: 'detail', width: 230, ellipsis: {tooltip: true}, align: 'center'},
+  {title: '模型', key: 'modelName', width: 130, ellipsis: {tooltip: true}, align: 'center'},
+  {title: '渠道', key: 'channelName', width: 100, ellipsis: {tooltip: true}, align: 'center'},
+  {
+    title: '输入/输出/缓存', key: 'tokens', width: 200, align: 'center',
+    render: (row) => `${row.promptTokens} / ${row.completionTokens} / ${row.cacheTokens}`,
+  },
+  {
+    title: '费用', key: 'cost', width: 150, align: 'center',
+    render: (row) => h('span', {title: row.cost}, formatAmount(row.cost)),
+  },
+  {title: '耗时', key: 'duration', width: 90, align: 'center', render: (row) => formatDuration(row.durationMs)},
 ]
 
 async function loadLogs() {
@@ -414,7 +420,7 @@ function resetLogFilter() {
   logFilter.type = ''
   logFilter.keyword = ''
   logFilter.model = ''
-  logTimeRange.value = undefined
+  logTimeRange.value = null
   searchLogs()
 }
 
@@ -425,28 +431,32 @@ type metricField = 'calls' | 'promptTokens' | 'completionTokens' | 'cacheTokens'
 
 const statsData = ref<userStatsSchema | null>(null)
 const statsLoading = ref(false)
-// 默认展示最近 7 天，按天聚合
-const statsTimeRange = ref<[Date, Date] | [string, string]>([
-  new Date(Date.now() - 7 * 24 * 3600 * 1000),
-  new Date(),
+// 默认展示最近 7 天，按天聚合；Naive DatePicker 回传时间戳
+const statsTimeRange = ref<[number, number]>([
+  Date.now() - 7 * 24 * 3600 * 1000,
+  Date.now(),
 ])
 const granularity = ref('day')
+const granularityOptions = [
+  {label: '按小时', value: 'hour'},
+  {label: '按天', value: 'day'},
+  {label: '按周', value: 'week'},
+  {label: '按月', value: 'month'},
+]
 const selectedModels = ref<string[]>([])
 const showTotal = ref(true)
 
-const rangeShortcuts = [
-  {
-    label: '今天', value: (): [Date, Date] => {
-      const end = new Date();
-      const start = new Date(end);
-      start.setHours(0, 0, 0, 0);
-      return [start, end]
-    }
+const rangeShortcuts: Record<string, () => [number, number]> = {
+  '今天': () => {
+    const end = new Date()
+    const start = new Date(end)
+    start.setHours(0, 0, 0, 0)
+    return [start.getTime(), end.getTime()]
   },
-  {label: '近24小时', value: (): [Date, Date] => [new Date(Date.now() - 24 * 3600 * 1000), new Date()]},
-  {label: '近7天', value: (): [Date, Date] => [new Date(Date.now() - 7 * 24 * 3600 * 1000), new Date()]},
-  {label: '近30天', value: (): [Date, Date] => [new Date(Date.now() - 30 * 24 * 3600 * 1000), new Date()]},
-]
+  '近24小时': () => [Date.now() - 24 * 3600 * 1000, Date.now()],
+  '近7天': () => [Date.now() - 7 * 24 * 3600 * 1000, Date.now()],
+  '近30天': () => [Date.now() - 30 * 24 * 3600 * 1000, Date.now()],
+}
 
 const userCards = computed(() => [
   {label: '输入 tokens', value: statsData.value?.totals.promptTokens ?? 0, tone: ''},
@@ -534,11 +544,36 @@ watch([statsTimeRange, granularity], loadStats)
 }
 
 .monitor-body {
-  background-color: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  padding: var(--space-4) var(--space-5);
+    background-color: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    padding: var(--space-4) var(--space-5);
 }
+
+.filter-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.control-130 { width: 130px; }
+.control-150 { width: 150px; }
+.control-160 { width: 160px; }
+.control-180 { width: 180px; }
+.control-200 { width: 200px; }
+.control-280 { width: 280px; }
+.control-110 { width: 110px; }
+.control-range { width: min(390px, 100%); }
+
+.stats-loading {
+    min-height: 260px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 
 .model-filter-label {
   color: var(--color-text-secondary);

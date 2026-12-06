@@ -22,46 +22,43 @@
       <!-- 工具栏 -->
       <div class="toolbar-row">
         <div class="toolbar-left">
-          <a-tooltip :content="supportVision ? '上传图片（最多3张，不超过1MB）' : '当前模型不支持视觉输入，请切换到视觉模型'"
-                     position="top">
-            <a-button type="text" size="small" :disabled="!supportVision || studioStore.isStreaming"
-                      @click="fileInputRef?.click()">
-              <template #icon>
-                <icon-image/>
-              </template>
-              <span class="tool-label">上传图片</span>
-            </a-button>
-          </a-tooltip>
+          <n-tooltip placement="top">
+            <template #trigger>
+              <n-button quaternary size="small" class="tool-btn" :disabled="!supportVision || studioStore.isStreaming"
+                        aria-label="上传图片" @click="fileInputRef?.click()">
+                <template #icon><ImageOutline/></template>
+                <span class="tool-label">上传图片</span>
+              </n-button>
+            </template>
+            {{ supportVision ? '上传图片（最多3张，不超过1MB）' : '当前模型不支持视觉输入，请切换到视觉模型' }}
+          </n-tooltip>
           <input ref="fileInputRef" type="file" accept="image/*" multiple hidden @change="handleFileChange"/>
 
-          <a-tooltip content="联网搜索" position="top">
-            <a-button type="text" size="small" class="search-toggle" :class="{active: studioStore.enableSearch}"
-                      :disabled="studioStore.isStreaming"
-                      @click="studioStore.enableSearch = !studioStore.enableSearch">
-              <template #icon>
-                <icon-search/>
-              </template>
-              <span class="tool-label">联网搜索</span>
-              <span v-if="studioStore.enableSearch" class="search-label">已开启</span>
-            </a-button>
-          </a-tooltip>
+          <n-tooltip placement="top">
+            <template #trigger>
+              <n-button quaternary size="small" class="tool-btn search-toggle" :class="{active: studioStore.enableSearch}"
+                        :disabled="studioStore.isStreaming"
+                        @click="studioStore.enableSearch = !studioStore.enableSearch">
+                <template #icon><SearchOutline/></template>
+                <span class="tool-label">联网搜索</span>
+                <span v-if="studioStore.enableSearch" class="search-label">已开启</span>
+              </n-button>
+            </template>
+            联网搜索
+          </n-tooltip>
         </div>
 
         <div class="toolbar-right">
           <span class="input-hint">Enter 发送 · Shift + Enter 换行</span>
-          <a-button v-if="!studioStore.isStreaming" type="primary" size="small" class="send-btn" :disabled="!canSend"
+          <n-button v-if="!studioStore.isStreaming" type="primary" size="small" class="send-btn" :disabled="!canSend"
                     @click="trySend">
-            <template #icon>
-              <icon-send/>
-            </template>
+            <template #icon><SendOutline/></template>
             发送
-          </a-button>
-          <a-button v-else status="danger" size="small" @click="emit('stop')">
-            <template #icon>
-              <icon-record-stop/>
-            </template>
+          </n-button>
+          <n-button v-else type="error" size="small" @click="emit('stop')">
+            <template #icon><StopCircleOutline/></template>
             停止
-          </a-button>
+          </n-button>
         </div>
       </div>
     </div>
@@ -70,6 +67,8 @@
 
 <script setup lang="ts">
 import {ref, computed} from 'vue'
+import {NButton, NTooltip} from 'naive-ui'
+import {ImageOutline, SearchOutline, SendOutline, StopCircleOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import ComposerMeta from '@/components/studio/ComposerMeta.vue'
 import {useStudioStore, genStudioId} from '@/stores/studio'
@@ -311,10 +310,10 @@ function removeImage(id: string) {
   min-width: 0;
 }
 
-.toolbar-left :deep(.arco-btn) {
-  padding: 0 6px;
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
+.tool-btn {
+    padding: 0 6px;
+    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
 }
 
 .search-toggle.active {
@@ -370,7 +369,7 @@ function removeImage(id: string) {
     display: none;
   }
 
-  .toolbar-left :deep(.arco-btn) {
+  .tool-btn {
     padding: 0 8px;
   }
 
