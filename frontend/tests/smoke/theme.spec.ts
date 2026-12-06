@@ -44,6 +44,14 @@ describe('Naive UI theme baseline', () => {
       borderRadius: '8px',
       maxWidth: '380px',
     })
+    expect(themeOverrides.Dropdown).toMatchObject({
+      borderRadius: '6px',
+      optionColorHover: '#f4f8ff',
+    })
+    expect(themeOverrides.Avatar).toMatchObject({ borderRadius: '50%' })
+    expect(themeOverrides.Tooltip).toMatchObject({ color: '#1d2129' })
+    expect(themeOverrides.Switch).toMatchObject({ railColorActive: '#165dff' })
+    expect(themeOverrides.Divider).toMatchObject({ color: '#e5e6eb' })
   })
 
   it('shares locale and theme configuration with the discrete API', () => {

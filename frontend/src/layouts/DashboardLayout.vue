@@ -15,6 +15,8 @@
             class="sidebar-nav-link"
             :class="{ active: isActive(item.to) }"
             :title="item.name"
+            :aria-label="item.name"
+            :aria-current="isActive(item.to) ? 'page' : undefined"
         >
           <component :is="item.icon" class="sidebar-nav-icon"/>
           <span>{{ item.name }}</span>

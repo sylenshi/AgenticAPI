@@ -6,88 +6,121 @@
     <!-- 模型基本信息 -->
     <div class="config-section">
       <h5>基本信息</h5>
-      <a-form :model="form" layout="vertical">
-        <a-form-item v-if="showName" label="模型名称" required>
-          <a-input v-model="form.name" placeholder="例如: gpt-4 (字符串类型)"/>
-        </a-form-item>
-        <a-form-item label="上游模型名">
-          <a-input v-model="form.upstreamName" placeholder="实际请求上游用的模型名，为空则用模型名称"/>
-        </a-form-item>
-        <a-form-item label="模型分组">
-          <a-input v-model="form.modelGroup" placeholder="free / vip"/>
-        </a-form-item>
-        <a-form-item label="模型标签">
-          <a-input v-model="form.label" placeholder="例如: 旗舰,对话 (字符串类型)"/>
+      <n-form :model="form" label-placement="top">
+        <n-form-item v-if="showName" label="模型名称" required>
+          <n-input v-model:value="form.name" placeholder="例如: gpt-4 (字符串类型)"/>
+        </n-form-item>
+        <n-form-item label="上游模型名">
+          <n-input v-model:value="form.upstreamName" placeholder="实际请求上游用的模型名，为空则用模型名称"/>
+        </n-form-item>
+        <n-form-item label="模型分组">
+          <n-input v-model:value="form.modelGroup" placeholder="free / vip"/>
+        </n-form-item>
+        <n-form-item label="模型标签">
+          <n-input v-model:value="form.label" placeholder="例如: 旗舰,对话 (字符串类型)"/>
           <div class="field-hint">多个标签用英文或中文逗号分隔</div>
-        </a-form-item>
-        <a-form-item label="模型图标">
+        </n-form-item>
+        <n-form-item label="模型图标">
           <div class="icon-field">
             <div class="icon-field-preview">
               <LobeIcon :name="form.icon" fallback="?" :size="24"/>
             </div>
-            <a-input v-model="form.icon"
+            <n-input v-model:value="form.icon"
                      placeholder="lobehub 图标名，如 Qwen / OpenAI / Claude.Color，或图片链接"/>
           </div>
-        </a-form-item>
-        <a-form-item label="模型描述">
-          <a-input v-model="form.description" placeholder="例如: OpenAI最强模型 (字符串类型)"/>
-        </a-form-item>
-        <a-form-item label="渠道配置">
-          <a-select
-              v-model="form.channels"
+        </n-form-item>
+        <n-form-item label="模型描述">
+          <n-input v-model:value="form.description" placeholder="例如: OpenAI最强模型 (字符串类型)"/>
+        </n-form-item>
+        <n-form-item label="渠道配置">
+          <n-select
+              v-model:value="form.channels"
               multiple
-              allow-clear
+              clearable
               :max-tag-count="3"
               placeholder="选择该模型可用的渠道"
-          >
-            <a-option v-for="name in channelNameList" :key="name" :value="name" :label="name"/>
-          </a-select>
-        </a-form-item>
-        <a-form-item label="上下文长度">
-          <a-input-number v-model="form.contextLength" :min="1" placeholder="例如: 128 (整数类型)"
-                          hide-button/>
-        </a-form-item>
-        <a-form-item label="最大输出长度">
-          <a-input-number v-model="form.maxTokens" :min="1" placeholder="例如: 4096 (整数类型)"
-                          hide-button/>
-        </a-form-item>
-      </a-form>
+              :options="channelOptions"
+          />
+        </n-form-item>
+        <n-form-item label="上下文长度">
+          <n-input-number
+              :value="form.contextLength ?? 1"
+              :min="1"
+              :show-button="false"
+              placeholder="例如: 128 (整数类型)"
+              @update:value="form.contextLength = $event ?? 1"
+          />
+        </n-form-item>
+        <n-form-item label="最大输出长度">
+          <n-input-number
+              :value="form.maxTokens ?? 1"
+              :min="1"
+              :show-button="false"
+              placeholder="例如: 4096 (整数类型)"
+              @update:value="form.maxTokens = $event ?? 1"
+          />
+        </n-form-item>
+      </n-form>
     </div>
 
-    <a-divider/>
+    <n-divider/>
 
     <!-- 价格配置 -->
     <div class="config-section">
       <h5>价格配置</h5>
-      <a-form :model="form" layout="vertical">
-        <a-form-item label="计费模式">
-          <a-switch v-model="form.isRequestMode"/>
+      <n-form :model="form" label-placement="top">
+        <n-form-item label="计费模式">
+          <n-switch v-model:value="form.isRequestMode"/>
           <span class="switch-hint">{{ form.isRequestMode ? '按请求计费' : '按 Token 计费' }}</span>
-        </a-form-item>
+        </n-form-item>
 
-        <a-form-item v-if="form.isRequestMode" label="每请求价格">
-          <a-input-number v-model="form.perRequestPrice" :precision="4" :step="0.1" :min="0"/>
+        <n-form-item v-if="form.isRequestMode" label="每请求价格">
+          <n-input-number
+              :value="form.perRequestPrice ?? 0"
+              :precision="4"
+              :step="0.1"
+              :min="0"
+              @update:value="form.perRequestPrice = $event ?? 0"
+          />
           <span class="unit">元/次</span>
-        </a-form-item>
+        </n-form-item>
 
         <template v-else>
-          <a-form-item label="输入价格">
-            <a-input-number v-model="form.inputPrice" :precision="4" :step="0.1" :min="0"/>
+          <n-form-item label="输入价格">
+            <n-input-number
+                :value="form.inputPrice ?? 0"
+                :precision="4"
+                :step="0.1"
+                :min="0"
+                @update:value="form.inputPrice = $event ?? 0"
+            />
             <span class="unit">元/1M</span>
-          </a-form-item>
-          <a-form-item label="缓存价格">
-            <a-input-number v-model="form.cachePrice" :precision="4" :step="0.1" :min="0"/>
+          </n-form-item>
+          <n-form-item label="缓存价格">
+            <n-input-number
+                :value="form.cachePrice ?? 0"
+                :precision="4"
+                :step="0.1"
+                :min="0"
+                @update:value="form.cachePrice = $event ?? 0"
+            />
             <span class="unit">元/1M</span>
-          </a-form-item>
-          <a-form-item label="输出价格">
-            <a-input-number v-model="form.outputPrice" :precision="4" :step="0.1" :min="0"/>
+          </n-form-item>
+          <n-form-item label="输出价格">
+            <n-input-number
+                :value="form.outputPrice ?? 0"
+                :precision="4"
+                :step="0.1"
+                :min="0"
+                @update:value="form.outputPrice = $event ?? 0"
+            />
             <span class="unit">元/1M</span>
-          </a-form-item>
+          </n-form-item>
         </template>
-      </a-form>
+      </n-form>
     </div>
 
-    <a-divider/>
+    <n-divider/>
 
     <!-- 功能开关 -->
     <div class="config-section">
@@ -95,19 +128,19 @@
       <div class="switch-grid">
         <div class="switch-cell">
           <span>是否启用</span>
-          <a-switch v-model="form.status"/>
+          <n-switch v-model:value="form.status"/>
         </div>
         <div class="switch-cell">
           <span>支持视觉</span>
-          <a-switch v-model="form.supportVision"/>
+          <n-switch v-model:value="form.supportVision"/>
         </div>
         <div class="switch-cell">
           <span>置顶模型</span>
-          <a-switch v-model="form.isPin"/>
+          <n-switch v-model:value="form.isPin"/>
         </div>
         <div class="switch-cell">
           <span>开启日志</span>
-          <a-switch v-model="form.isLog"/>
+          <n-switch v-model:value="form.isLog"/>
         </div>
       </div>
     </div>
@@ -115,14 +148,18 @@
 </template>
 
 <script setup lang="ts">
+import {computed} from 'vue'
+import {NDivider, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch} from 'naive-ui'
 import LobeIcon from '@/components/common/LobeIcon.vue'
 import type {modelInfoSchema} from '@/types'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   form: modelInfoSchema
   channelNameList: string[]
   showName?: boolean  // 添加模型时展示"模型名称"输入（编辑配置时不允许改名）
 }>(), {showName: false})
+
+const channelOptions = computed(() => props.channelNameList.map(name => ({label: name, value: name})))
 </script>
 
 <style scoped>

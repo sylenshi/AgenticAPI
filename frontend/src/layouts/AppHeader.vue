@@ -1,6 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, h, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { NAvatar, NButton, NDropdown } from 'naive-ui'
+import {
+  BookOutline,
+  ChevronDownOutline,
+  KeyOutline,
+  LogOutOutline,
+  MenuOutline,
+  SwapVerticalOutline,
+} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 // 顶栏小尺寸主标：由 src/assets/brand/logosmall.png 生成（首屏节点用 logo.png）
 import logoImage from '@/assets/images/logo-icon.png'
@@ -43,6 +52,22 @@ const avatarUrl = computed(() => userStore.userInfo?.avatar || '')
 // 余额展示（下拉菜单）：金额为字符串下发，统一走 formatAmount 保精度，缺值按 0.00 展示
 const balanceText = computed(() => formatAmount(userStore.userInfo?.balance, 2, '0.00'))
 
+// 窄屏导航与用户菜单统一使用数据驱动 options，图标通过显式组件渲染
+const mobileNavOptions = navItems.map(item => ({label: item.label, key: item.to}))
+const userMenuOptions = computed(() => [
+  {
+    key: 'balance',
+    label: `余额 ${balanceText.value} 元`,
+    icon: () => h(KeyOutline),
+    props: {class: 'user-balance-option'},
+  },
+  {key: 'avatar', label: '切换头像', icon: () => h(SwapVerticalOutline)},
+  {key: 'docs', label: '使用文档', icon: () => h(BookOutline)},
+  {key: 'divider', type: 'divider' as const},
+  {key: 'logout', label: '退出登录', icon: () => h(LogOutOutline)},
+])
+const userMenuShow = ref(false)
+
 // 登出：确认后删除服务端令牌；若正处在控制台等需登录页面，则回到首页
 const handleLogout = async () => {
   const confirmed = await confirmDialog('确定退出登录吗？', '退出登录', '退出登录', true)
@@ -68,17 +93,18 @@ const handleUpdateAvatar = async () => {
 
 // 下拉菜单展开时刷新一次用户信息：余额随调用/兑换实时变化，展开即见最新值
 const handleDropdownVisibleChange = (visible: boolean) => {
+  userMenuShow.value = visible
   if (visible) void userStore.fetchUserInfo()
 }
 
 // 窄屏导航下拉：value 直接就是 navItems 里的路由，选中即跳转
-const handleMobileNav = (key: string | number | Record<string, unknown> | undefined) => {
-  const to = String(key ?? '')
+const handleMobileNav = (key: string | number) => {
+  const to = String(key)
   if (to) void router.push(to)
 }
 
 // 已登录用户下拉菜单：余额跳转概览、切换头像、使用文档、退出登录
-const handleUserCommand = (key: string | number | Record<string, unknown> | undefined) => {
+const handleUserCommand = (key: string | number) => {
   const command = String(key)
   if (command === 'balance') {
     router.push('/dashboard/overview')
@@ -116,54 +142,42 @@ const handleUserCommand = (key: string | number | Record<string, unknown> | unde
 
       <!-- 【导航栏右侧】窄屏主导航入口：≥769px 主导航常显，窄屏由这个下拉承载同样 5 个入口 -->
       <div class="header-actions">
-        <a-dropdown trigger="click" @select="handleMobileNav">
-          <button class="mobile-nav-trigger" aria-label="打开导航菜单">
-            <icon-menu/>
-          </button>
-          <template #content>
-            <a-doption v-for="item in navItems" :key="item.id" :value="item.to">{{ item.label }}</a-doption>
-          </template>
-        </a-dropdown>
+        <n-dropdown :options="mobileNavOptions" trigger="click" @select="handleMobileNav">
+          <n-button quaternary size="small" class="mobile-nav-trigger" aria-label="打开导航菜单" title="打开导航菜单">
+            <template #icon><MenuOutline/></template>
+          </n-button>
+        </n-dropdown>
 
         <template v-if="!userStore.isLoggedIn">
-          <a-button type="text" size="small" @click="guestDialogVisible = true">访客</a-button>
-          <a-button size="small" @click="userStore.openAuthDialog('login')">登录</a-button>
-          <a-button type="primary" size="small" @click="userStore.openAuthDialog('register')">免费注册</a-button>
+          <n-button quaternary size="small" @click="guestDialogVisible = true">访客</n-button>
+          <n-button size="small" @click="userStore.openAuthDialog('login')">登录</n-button>
+          <n-button type="primary" size="small" @click="userStore.openAuthDialog('register')">免费注册</n-button>
         </template>
 
 
         <template v-else>
-          <a-dropdown trigger="click" @select="handleUserCommand" @popup-visible-change="handleDropdownVisibleChange">
-
-            <a class="user-entry" href="javascript:void(0)">
-              <!-- 有预设头像显示图片（overflow:hidden 由 Arco avatar 自带，裁成圆形），否则回退首字符 -->
-              <a-avatar v-if="avatarUrl" :size="32" class="user-avatar user-avatar-img">
+          <n-dropdown
+            :options="userMenuOptions"
+            :show="userMenuShow"
+            trigger="click"
+            @select="handleUserCommand"
+            @update:show="handleDropdownVisibleChange"
+          >
+            <button
+              type="button"
+              class="user-entry"
+              aria-haspopup="menu"
+              :aria-label="`打开${userStore.displayName}的用户菜单`"
+            >
+              <!-- 有预设头像显示图片，否则回退首字符；Naive Avatar 负责圆形裁切 -->
+              <n-avatar v-if="avatarUrl" :size="32" class="user-avatar user-avatar-img">
                 <img :src="avatarUrl" alt="头像"/>
-              </a-avatar>
-              <a-avatar v-else :size="32" class="user-avatar">{{ userStore.displayName.charAt(0) }}</a-avatar>
+              </n-avatar>
+              <n-avatar v-else :size="32" class="user-avatar">{{ userStore.displayName.charAt(0) }}</n-avatar>
               <span class="user-name" :title="userStore.displayName">{{ userStore.displayName }}</span>
-              <icon-down class="user-arrow"/>
-            </a>
-
-            <template #content>
-              <a-doption value="balance" class="user-balance-option">
-                <template #icon><icon-safe/></template>
-                余额 {{ balanceText }} 元
-              </a-doption>
-              <a-doption value="avatar">
-                <template #icon><icon-swap/></template>
-                切换头像
-              </a-doption>
-              <a-doption value="docs">
-                <template #icon><icon-book/></template>
-                使用文档
-              </a-doption>
-              <a-doption value="logout" class="user-logout-option">
-                <template #icon><icon-export/></template>
-                退出登录
-              </a-doption>
-            </template>
-          </a-dropdown>
+              <ChevronDownOutline class="user-arrow"/>
+            </button>
+          </n-dropdown>
         </template>
       </div>
     </div>
@@ -171,7 +185,7 @@ const handleUserCommand = (key: string | number | Record<string, unknown> | unde
 
   <!-- 全局登录/注册弹窗与访客注意事项弹窗 -->
   <AuthDialog/>
-  <GuestDialog v-model:visible="guestDialogVisible"/>
+  <GuestDialog v-model:show="guestDialogVisible"/>
 </template>
 
 
@@ -336,9 +350,13 @@ const handleUserCommand = (key: string | number | Record<string, unknown> | unde
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
+  border: 0;
   border-radius: var(--radius-full);
+  background: transparent;
+  font: inherit;
   text-decoration: none;
   color: var(--color-text);
+  cursor: pointer;
   transition: background-color var(--transition-fast);
 }
 
@@ -363,12 +381,6 @@ const handleUserCommand = (key: string | number | Record<string, unknown> | unde
 /* 下拉菜单：余额数字等宽对齐（UI 规范数字口径） */
 .user-balance-option {
   font-variant-numeric: tabular-nums;
-}
-
-/* 退出登录与上方两项（余额/换头像）之间加分隔线 */
-.user-logout-option {
-  margin-top: 4px;
-  border-top: 1px solid var(--color-border);
 }
 
 .user-name {

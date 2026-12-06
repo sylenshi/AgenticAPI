@@ -253,6 +253,53 @@ export const themeOverrides: GlobalThemeOverrides = {
     fontSize: '13px',
     textColor: '#86909c',
   },
+  Avatar: {
+    borderRadius: '50%',
+    fontSize: '13px',
+  },
+  Dropdown: {
+    borderRadius: '6px',
+    padding: '4px',
+    optionHeightSmall: '28px',
+    optionHeightMedium: '32px',
+    optionHeightLarge: '36px',
+    fontSizeSmall: '12px',
+    fontSizeMedium: '13px',
+    fontSizeLarge: '14px',
+    optionTextColor: '#4e5969',
+    optionTextColorHover: '#165dff',
+    optionTextColorActive: '#165dff',
+    optionColorHover: '#f4f8ff',
+    optionColorActive: '#e8f1ff',
+    groupHeaderTextColor: '#86909c',
+    dividerColor: '#f2f3f5',
+  },
+  Popover: {
+    borderRadius: '6px',
+    color: '#ffffff',
+    textColor: '#1d2129',
+    boxShadow: '0 4px 12px rgba(31, 35, 41, 0.12)',
+    padding: '6px 8px',
+  },
+  Tooltip: {
+    borderRadius: '4px',
+    color: '#1d2129',
+    textColor: '#ffffff',
+    padding: '6px 8px',
+    boxShadow: '0 4px 12px rgba(31, 35, 41, 0.12)',
+  },
+  Switch: {
+    railColor: '#c9cdd4',
+    railColorActive: '#165dff',
+    buttonColor: '#ffffff',
+    buttonBoxShadow: '0 1px 3px rgba(31, 35, 41, 0.16)',
+    boxShadowFocus: '0 0 0 2px rgba(22, 93, 255, 0.15)',
+  },
+  Divider: {
+    color: '#e5e6eb',
+    textColor: '#86909c',
+    fontWeight: '500',
+  },
 }
 
 export const naiveConfigProviderProps: ConfigProviderProps = {

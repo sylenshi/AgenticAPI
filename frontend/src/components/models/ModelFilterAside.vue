@@ -6,42 +6,49 @@
     <div class="filter-aside-inner">
       <div class="panel-head">
         <div class="panel-head-left">
-          <span class="panel-icon"><icon-filter/></span>
+          <span class="panel-icon"><FilterOutline/></span>
           <div class="panel-heading">
             <span class="panel-title">筛选模型</span>
             <span class="panel-subtitle">{{ activeFilterCount ? `${activeFilterCount} 项筛选生效` : '搜索与筛选' }}</span>
           </div>
         </div>
-        <a-button ref="closeButtonRef" class="panel-close" type="text" size="mini" title="关闭筛选"
+        <n-button ref="closeButtonRef" quaternary size="tiny" class="panel-close" title="关闭筛选"
                   aria-label="关闭筛选" @click="emit('close')">
-          <template #icon><icon-close/></template>
-        </a-button>
+          <template #icon><CloseOutline/></template>
+        </n-button>
       </div>
 
       <div class="filter-body">
         <div class="filter-section">
           <label class="filter-section-title" for="model-filter-search">搜索</label>
-          <a-input id="model-filter-search" v-model="keyword" placeholder="搜索模型名称" allow-clear>
-            <template #prefix><icon-search/></template>
-          </a-input>
+          <n-input id="model-filter-search" v-model:value="keyword" class="filter-select" placeholder="搜索模型名称" clearable>
+            <template #prefix><SearchOutline/></template>
+          </n-input>
         </div>
 
         <div class="filter-section">
           <label class="filter-section-title" for="model-filter-sort">排序</label>
-          <a-select id="model-filter-sort" v-model="sortOption" :options="sortOptions"/>
+          <n-select id="model-filter-sort" v-model:value="sortOption" class="filter-select" :options="sortSelectOptions"/>
           <p class="filter-hint">置顶模型始终优先，其余按所选规则排列</p>
         </div>
 
         <div class="filter-section">
           <label class="filter-section-title" for="model-filter-group">分组</label>
-          <a-select id="model-filter-group" v-model="group" :options="groupOptions"/>
+          <n-select id="model-filter-group" v-model:value="group" class="filter-select" :options="groupOptions"/>
         </div>
 
         <div class="filter-section">
           <label class="filter-section-title" for="model-filter-labels">标签</label>
-          <a-select id="model-filter-labels" v-model="labels" multiple allow-clear :max-tag-count="3" placeholder="选择标签">
-            <a-option v-for="l in labelOptions" :key="l" :value="l" :label="l"/>
-          </a-select>
+          <n-select
+              id="model-filter-labels"
+              v-model:value="labels"
+              class="filter-select"
+              multiple
+              clearable
+              :max-tag-count="3"
+              placeholder="选择标签"
+              :options="labelSelectOptions"
+          />
           <p class="filter-hint">选中多个标签时，命中任意一个即可</p>
         </div>
 
@@ -52,7 +59,7 @@
               <span class="ability-label">仅视觉模型</span>
               <span class="ability-desc">只看支持图片输入的模型</span>
             </div>
-            <a-switch v-model="visionOnly" size="small"/>
+            <n-switch v-model:value="visionOnly" size="small"/>
           </div>
         </div>
       </div>
@@ -63,10 +70,10 @@
           <strong>{{ resultCount }}</strong>
           <span>/ {{ totalCount }} 个模型</span>
         </div>
-        <a-button long type="outline" :disabled="!hasActiveFilter" @click="resetFilters">
-          <template #icon><icon-refresh/></template>
+        <n-button block secondary :disabled="!hasActiveFilter" @click="resetFilters">
+          <template #icon><RefreshOutline/></template>
           清空筛选{{ activeFilterCount ? `（${activeFilterCount}）` : '' }}
-        </a-button>
+        </n-button>
       </div>
     </div>
   </aside>
@@ -74,9 +81,11 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue'
+import {NButton, NInput, NSelect, NSwitch} from 'naive-ui'
+import {CloseOutline, FilterOutline, RefreshOutline, SearchOutline} from '@vicons/ionicons5'
 import type {modelSortField, modelSortOrder} from '@/types'
 
-defineProps<{
+const props = defineProps<{
   isNarrow: boolean
   groupOptions: Array<{ value: string; label: string }>
   labelOptions: string[]
@@ -107,6 +116,8 @@ const sortOptions: Array<{ value: string; label: string; field: modelSortField; 
   {value: 'cachePrice-asc', label: '缓存价格 低 → 高', field: 'cachePrice', order: 'asc'},
   {value: 'cachePrice-desc', label: '缓存价格 高 → 低', field: 'cachePrice', order: 'desc'},
 ]
+const sortSelectOptions = computed(() => sortOptions.map(({value, label}) => ({value, label})))
+const labelSelectOptions = computed(() => props.labelOptions.map(label => ({label, value: label})))
 
 // 用单一选项表达“字段 + 方向”，同步到父级现有排序状态
 const sortOption = computed({
@@ -257,8 +268,7 @@ defineExpose({focusClose})
   color: var(--color-text-secondary);
 }
 
-.filter-section :deep(.arco-select-view-single),
-.filter-section :deep(.arco-select-view-multiple) {
+.filter-select {
   width: 100%;
 }
 
