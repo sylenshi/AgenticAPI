@@ -455,7 +455,7 @@ const handleTouchMove = (e: TouchEvent) => {
 const handleKeydown = (e: KeyboardEvent) => {
   // 焦点在输入框 / 弹窗内（如登录弹窗）时不翻页
   const target = e.target as HTMLElement | null
-  if (target?.closest?.('input, textarea, .arco-modal, .arco-drawer')) return
+  if (target?.closest?.('input, textarea, [role="dialog"], [aria-modal="true"], [class*="-modal"], [class*="-drawer"]')) return
   if (e.key === 'ArrowDown' || e.key === 'PageDown') scrollToPage(currentIndex.value + 1)
   else if (e.key === 'ArrowUp' || e.key === 'PageUp') scrollToPage(currentIndex.value - 1)
 }

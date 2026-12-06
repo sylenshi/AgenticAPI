@@ -1,5 +1,6 @@
-/* 全局反馈工具：确认弹窗与剪贴板复制的统一封装 */
-import { Message, Modal } from '@arco-design/web-vue'
+/* 全局反馈工具：确认弹窗、剪贴板复制与错误提示的统一封装 */
+import { getErrorMessage } from '@/api/request'
+import { dialog, Message } from '@/utils/message'
 
 /** 确认弹窗，resolve(true) 表示用户点击了确认 */
 export function confirmDialog(
@@ -9,15 +10,24 @@ export function confirmDialog(
   danger = false,
 ): Promise<boolean> {
   return new Promise((resolve) => {
-    Modal.confirm({
+    dialog.create({
       title,
       content,
-      okText,
-      cancelText: '取消',
-      okButtonProps: danger ? { status: 'danger' } : undefined,
-      onOk: () => resolve(true),
-      onCancel: () => resolve(false),
-      // 点遮罩 / ESC 关闭时也要 resolve，否则调用方 `if (!confirmed) return` 之后静默卡死
+      positiveText: okText,
+      negativeText: '取消',
+      type: danger ? 'error' : 'default',
+      showIcon: danger,
+      bordered: true,
+      maskClosable: true,
+      closeOnEsc: true,
+      closable: true,
+      style: { width: '420px', maxWidth: 'calc(100vw - 32px)' },
+      positiveButtonProps: { type: danger ? 'error' : 'primary' },
+      onPositiveClick: () => resolve(true),
+      onNegativeClick: () => resolve(false),
+      // 遮罩、ESC、关闭按钮与程序关闭都必须 resolve，否则调用方会静默卡死
+      onMaskClick: () => resolve(false),
+      onEsc: () => resolve(false),
       onClose: () => resolve(false),
     })
   })
@@ -25,6 +35,13 @@ export function confirmDialog(
 
 /** 复制文本到剪贴板并轻提示 */
 export function copyText(text: string, tip = '已复制') {
-  navigator.clipboard.writeText(text)
-  Message.success(tip)
+  void Promise.resolve()
+    .then(() => navigator.clipboard.writeText(text))
+    .then(() => Message.success(tip))
+    .catch(() => Message.error('复制失败，请手动复制'))
+}
+
+/** 将未知异常转换为统一的错误 Message */
+export function errToast(error: unknown, fallback = '请求失败') {
+  Message.error(getErrorMessage(error, fallback))
 }

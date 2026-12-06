@@ -1,0 +1,62 @@
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('@vicons/ionicons5', () => ({
+  DesktopOutline: { name: 'DesktopOutline' },
+  GiftOutline: { name: 'GiftOutline' },
+  GridOutline: { name: 'GridOutline' },
+  HardwareChipOutline: { name: 'HardwareChipOutline' },
+  KeyOutline: { name: 'KeyOutline' },
+  PeopleOutline: { name: 'PeopleOutline' },
+  SettingsOutline: { name: 'SettingsOutline' },
+  SwapVerticalOutline: { name: 'SwapVerticalOutline' },
+}))
+
+import { naiveConfigProviderProps, themeOverrides } from '@/theme/naive'
+import { dashItems } from '@/constants/nav'
+
+describe('Naive UI theme baseline', () => {
+  it('uses the approved brand, density, and feedback tokens', () => {
+    expect(themeOverrides.common).toMatchObject({
+      primaryColor: '#165dff',
+      primaryColorHover: '#4080ff',
+      primaryColorPressed: '#0e42d2',
+      bodyColor: '#f5f7fa',
+      cardColor: '#ffffff',
+      borderColor: '#e5e6eb',
+      borderRadius: '2px',
+      fontWeightStrong: '600',
+    })
+    expect(themeOverrides.Button).toMatchObject({
+      heightTiny: '24px',
+      heightSmall: '28px',
+      heightMedium: '32px',
+      borderRadiusMedium: '2px',
+    })
+    expect(themeOverrides.DataTable).toMatchObject({
+      fontSizeSmall: '13px',
+      lineHeight: '20px',
+      thPaddingSmall: '6px 12px',
+      tdPaddingSmall: '4px 12px',
+      tdColorHover: '#f4f8ff',
+    })
+    expect(themeOverrides.Message).toMatchObject({
+      fontSize: '13px',
+      borderRadius: '8px',
+      maxWidth: '380px',
+    })
+  })
+
+  it('shares locale and theme configuration with the discrete API', () => {
+    expect(naiveConfigProviderProps.locale).toBeDefined()
+    expect(naiveConfigProviderProps.dateLocale).toBeDefined()
+    expect(naiveConfigProviderProps.themeOverrides).toBe(themeOverrides)
+  })
+
+  it('stores dashboard icons as explicit components instead of strings', () => {
+    expect(dashItems).toHaveLength(8)
+    for (const item of dashItems) {
+      expect(typeof item.icon).not.toBe('string')
+      expect(item.icon).toBeTruthy()
+    }
+  })
+})

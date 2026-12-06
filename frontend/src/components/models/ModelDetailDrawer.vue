@@ -75,7 +75,7 @@
 
 <script setup lang="ts">
 import {reactive, ref, watch} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import {useUserStore} from '@/stores/user'
 import {createEmptyModelForm} from '@/utils/model'
 import LobeIcon from '@/components/common/LobeIcon.vue'

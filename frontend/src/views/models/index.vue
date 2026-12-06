@@ -116,7 +116,7 @@
 <script setup lang="ts">
 
 import {reactive, ref, computed, watch, nextTick, onMounted, onBeforeUnmount} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import {addModel, updateModel, deleteModel} from '@/api/models'
 import {getErrorMessage} from '@/api/request'
 import {useModelListStore} from '@/stores/modelList'

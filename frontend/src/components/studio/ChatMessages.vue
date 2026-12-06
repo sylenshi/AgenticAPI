@@ -98,7 +98,7 @@
 
 <script setup lang="ts">
 import {nextTick, ref, reactive, watch, computed, onMounted} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import MarkdownIt from 'markdown-it'
 import LobeIcon from '@/components/common/LobeIcon.vue'
 import type {studioMessage} from '@/types'

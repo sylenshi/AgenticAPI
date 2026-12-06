@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 import {reactive, watch} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import {createEmptyModelForm} from '@/utils/model'
 import ModelConfigForm from '@/components/models/ModelConfigForm.vue'
 import type {modelInfoSchema} from '@/types'

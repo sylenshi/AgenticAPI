@@ -139,7 +139,7 @@
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import MarkdownIt from 'markdown-it'
 import ChatMessages from '@/components/studio/ChatMessages.vue'
 import AgentInput from '@/components/agent/AgentInput.vue'

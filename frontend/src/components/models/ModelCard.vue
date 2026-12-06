@@ -82,7 +82,7 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import LobeIcon from '@/components/common/LobeIcon.vue'
 import {testModel} from '@/api/models'
 import {getErrorMessage} from '@/api/request'

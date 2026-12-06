@@ -70,7 +70,7 @@
 
 <script setup lang="ts">
 import {ref, computed} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import ComposerMeta from '@/components/studio/ComposerMeta.vue'
 import {useStudioStore, genStudioId} from '@/stores/studio'
 import type {studioImage} from '@/types'

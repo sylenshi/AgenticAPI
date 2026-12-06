@@ -88,7 +88,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, reactive, ref} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import {getModels} from '@/api/models'
 import {getErrorMessage} from '@/api/request'
 import {getSiteSettings, updateSiteSettings} from '@/api/settings'

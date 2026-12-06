@@ -1,7 +1,7 @@
 // 维护 Agent 会话与消息状态（服务端持久化为唯一事实源，前端只做展示态缓存）
 import {defineStore} from 'pinia'
 import {computed, ref} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import {
     clearAgentSessions,
     createAgentSession,
@@ -15,7 +15,7 @@ import {
     updateAgentSession,
 } from '@/api/agent'
 import {studioTitle} from '@/api/studio'
-import {getErrorMessage} from '@/api/request'
+import {errToast} from '@/utils/feedback'
 import type {agentSession, agentStreamEvent, studioMessage} from '@/types'
 import {genStudioId} from '@/stores/studio'
 
@@ -109,7 +109,7 @@ export const useAgentStore = defineStore('agent', () => {
             const res = await listAgentSessions()
             sessions.value = res.data.list
         } catch (err) {
-            Message.error(getErrorMessage(err, '会话列表加载失败'))
+            errToast(err, '会话列表加载失败')
         }
     }
 
@@ -120,7 +120,7 @@ export const useAgentStore = defineStore('agent', () => {
             await selectSession(res.data.sessionId)
             return res.data
         } catch (err) {
-            Message.error(getErrorMessage(err, '新建会话失败'))
+            errToast(err, '新建会话失败')
             return null
         }
     }
@@ -153,7 +153,7 @@ export const useAgentStore = defineStore('agent', () => {
             const session = sessions.value.find(s => s.sessionId === sessionId)
             if (session?.running) await followTask(sessionId)
         } catch (err) {
-            Message.error(getErrorMessage(err, '会话消息加载失败'))
+            errToast(err, '会话消息加载失败')
         }
     }
 
@@ -169,7 +169,7 @@ export const useAgentStore = defineStore('agent', () => {
             }
             Message.success('会话已删除')
         } catch (err) {
-            Message.error(getErrorMessage(err, '删除会话失败'))
+            errToast(err, '删除会话失败')
         }
     }
 
@@ -184,7 +184,7 @@ export const useAgentStore = defineStore('agent', () => {
             contextTokens.value = null
             Message.success(`已清空 ${res.data.removedSessions} 个会话（${res.data.removedMessages} 条消息）`)
         } catch (err) {
-            Message.error(getErrorMessage(err, '会话清空失败'))
+            errToast(err, '会话清空失败')
         }
     }
 
@@ -194,7 +194,7 @@ export const useAgentStore = defineStore('agent', () => {
             await updateAgentSession(currentSession.value.sessionId, patch)
             Object.assign(currentSession.value, patch)
         } catch (err) {
-            Message.error(getErrorMessage(err, '会话设置更新失败'))
+            errToast(err, '会话设置更新失败')
             await loadSessions() // 失败时回读服务端真值
         }
     }
@@ -216,7 +216,7 @@ export const useAgentStore = defineStore('agent', () => {
         try {
             await startAgentChat(sessionId, content.trim())
         } catch (err) {
-            Message.error(getErrorMessage(err, '任务启动失败'))
+            errToast(err, '任务启动失败')
             messages.value.pop()  // 回滚乐观插入的用户气泡
             return false
         }
@@ -472,7 +472,7 @@ export const useAgentStore = defineStore('agent', () => {
             }
             return true
         } catch (err) {
-            Message.error(getErrorMessage(err, '审批提交失败'))
+            errToast(err, '审批提交失败')
             return false  // 失败不吞信号：页面据此跳过"已批准"成功提示
         }
     }

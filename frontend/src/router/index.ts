@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { ref } from 'vue'
-import { Message } from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import {useUserStore} from '@/stores/user'
 // 下面是第一级路由的组件
 import Home from '@/views/home/index.vue'

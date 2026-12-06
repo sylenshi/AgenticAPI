@@ -8,7 +8,7 @@
  */
 import {defineStore} from 'pinia'
 import {ref, computed} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import {
     login as loginApi,
     register as registerApi,

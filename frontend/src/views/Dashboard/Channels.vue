@@ -148,7 +148,7 @@
 
 <script setup lang="ts">
 import {ref, reactive, computed, onMounted} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import type {TableColumnData} from '@arco-design/web-vue'
 import {getChannels, addChannel, updateChannel, deleteChannel} from '@/api/channels'
 import {getErrorMessage} from '@/api/request'

@@ -62,7 +62,7 @@
 
 <script setup lang="ts">
 import {onMounted, ref} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import type {TableColumnData} from '@arco-design/web-vue'
 import {getKeys, createKey, updateKey, deleteKey} from '@/api/keys'
 import type {apiKeyItem} from '@/api/keys'

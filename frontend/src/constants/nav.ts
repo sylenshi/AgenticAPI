@@ -1,4 +1,15 @@
 // 全局导航常量
+import type { Component } from 'vue'
+import {
+  DesktopOutline,
+  GiftOutline,
+  GridOutline,
+  HardwareChipOutline,
+  KeyOutline,
+  PeopleOutline,
+  SettingsOutline,
+  SwapVerticalOutline,
+} from '@vicons/ionicons5'
 
 // 顶部主导航项
 export interface navItem {
@@ -7,12 +18,12 @@ export interface navItem {
     to: string
 }
 
-// 控制台侧边导航项（icon 为 Arco 图标组件名）
+// 控制台侧边导航项（icon 为显式组件引用，不再依赖全局字符串图标注册）
 export interface dashItem {
     id: number
     name: string
     to: string
-    icon: string
+    icon: Component
 }
 
 export const navItems: navItem[] = [
@@ -24,12 +35,12 @@ export const navItems: navItem[] = [
 ]
 
 export const dashItems: dashItem[] = [
-    {id: 1, name: '概览', to: '/dashboard/overview', icon: 'icon-dashboard'},
-    {id: 2, name: '密钥', to: '/dashboard/keys', icon: 'icon-safe'},
-    {id: 3, name: '渠道', to: '/dashboard/channels', icon: 'icon-swap'},
-    {id: 4, name: '运营', to: '/dashboard/operations', icon: 'icon-computer'},
-    {id: 5, name: '用户', to: '/dashboard/userlist', icon: 'icon-user-group'},
-    {id: 6, name: '兑换', to: '/dashboard/redemptioncodes', icon: 'icon-gift'},
-    {id: 7, name: '设置', to: '/dashboard/settings', icon: 'icon-settings'},
-    {id: 8, name: 'Agent', to: '/dashboard/agent', icon: 'icon-robot'},
+    {id: 1, name: '概览', to: '/dashboard/overview', icon: GridOutline},
+    {id: 2, name: '密钥', to: '/dashboard/keys', icon: KeyOutline},
+    {id: 3, name: '渠道', to: '/dashboard/channels', icon: SwapVerticalOutline},
+    {id: 4, name: '运营', to: '/dashboard/operations', icon: DesktopOutline},
+    {id: 5, name: '用户', to: '/dashboard/userlist', icon: PeopleOutline},
+    {id: 6, name: '兑换', to: '/dashboard/redemptioncodes', icon: GiftOutline},
+    {id: 7, name: '设置', to: '/dashboard/settings', icon: SettingsOutline},
+    {id: 8, name: 'Agent', to: '/dashboard/agent', icon: HardwareChipOutline},
 ]

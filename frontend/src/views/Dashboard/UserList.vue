@@ -83,7 +83,7 @@
 
 <script setup lang="ts">
 import {onMounted, ref} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import type {TableColumnData} from '@arco-design/web-vue'
 import {getAdminUsers, updateAdminUser, deleteAdminUsers} from '@/api/admin'
 import type {adminUserItem} from '@/api/admin'

@@ -3,7 +3,7 @@
 import { ref, reactive, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import { Message } from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import type { FormInstance } from '@arco-design/web-vue'
 import { useUserStore } from '@/stores/user'
 import { getErrorMessage } from '@/api/request'

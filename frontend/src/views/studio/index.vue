@@ -45,7 +45,7 @@
 
 <script setup lang="ts">
 import {computed, ref, onMounted, onBeforeUnmount} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import SessionSidebar from '@/components/studio/SessionSidebar.vue'
 import ChatMessages from '@/components/studio/ChatMessages.vue'
 import ChatInput from '@/components/studio/ChatInput.vue'

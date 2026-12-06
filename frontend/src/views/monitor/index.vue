@@ -217,7 +217,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, reactive, ref, watch} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import type {TableColumnData} from '@arco-design/web-vue'
 import LineChart from '@/components/monitor/LineChart.vue'
 import {getErrorMessage} from '@/api/request'

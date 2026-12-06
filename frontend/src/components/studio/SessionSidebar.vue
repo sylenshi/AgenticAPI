@@ -89,7 +89,7 @@
 
 <script setup lang="ts">
 import {ref, computed} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import {useStudioStore} from '@/stores/studio'
 import {confirmDialog} from '@/utils/feedback'
 import type {studioSession} from '@/types'

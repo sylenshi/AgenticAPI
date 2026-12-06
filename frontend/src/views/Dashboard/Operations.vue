@@ -158,7 +158,7 @@
 
 <script setup lang="ts">
 import {ref, reactive, onMounted, defineComponent, h} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import {Progress} from '@arco-design/web-vue'
 import {getOperations, uploadOperations} from '@/api/operations'
 import {getErrorMessage} from '@/api/request'

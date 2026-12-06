@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import { NConfigProvider } from 'naive-ui'
 import zhCN from '@arco-design/web-vue/es/locale/lang/zh-cn'
+import { naiveConfigProviderProps } from '@/theme/naive'
 import { useModelListStore } from '@/stores/modelList'
 import { useSiteStore } from '@/stores/site'
 import { useUserStore } from '@/stores/user'
@@ -31,15 +33,18 @@ onMounted(() => {
 <template>
   <!-- 中文 locale 提供给 Arco 组件（弹窗按钮文案、分页等） -->
   <a-config-provider :locale="zhCN">
-    <!-- 路由切换进度条：守卫 await（如刷新后回源用户信息）期间给可见反馈 -->
-    <div class="route-progress" :class="{active: routePending}"></div>
+    <!-- Naive 与 Arco 在迁移期共存；Naive 主题和离散 API 共用同一份配置 -->
+    <n-config-provider v-bind="naiveConfigProviderProps">
+      <!-- 路由切换进度条：守卫 await（如刷新后回源用户信息）期间给可见反馈 -->
+      <div class="route-progress" :class="{active: routePending}"></div>
 
-    <AppHeader/>
+      <AppHeader/>
 
-    <!-- 【页面】页面内容区域（路由实现） -->
-    <main class="app-main">
-      <RouterView></RouterView>
-    </main>
+      <!-- 【页面】页面内容区域（路由实现） -->
+      <main class="app-main">
+        <RouterView></RouterView>
+      </main>
+    </n-config-provider>
   </a-config-provider>
 </template>
 

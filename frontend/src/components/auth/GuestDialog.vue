@@ -1,7 +1,7 @@
 <!-- 访客模式注意事项弹窗（方案B：确认后后端创建临时访客账号，令牌24小时有效，数据按账号隔离） -->
 <script setup lang="ts">
 import {ref} from 'vue'
-import {Message} from '@arco-design/web-vue'
+import { Message } from '@/utils/message'
 import {useUserStore} from '@/stores/user'
 import {getErrorMessage} from '@/api/request'
 
