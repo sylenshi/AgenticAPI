@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { NConfigProvider } from 'naive-ui'
-import zhCN from '@arco-design/web-vue/es/locale/lang/zh-cn'
 import { naiveConfigProviderProps } from '@/theme/naive'
 import { useModelListStore } from '@/stores/modelList'
 import { useSiteStore } from '@/stores/site'
@@ -29,25 +28,19 @@ onMounted(() => {
 })
 </script>
 
-
 <template>
-  <!-- 中文 locale 提供给 Arco 组件（弹窗按钮文案、分页等） -->
-  <a-config-provider :locale="zhCN">
-    <!-- Naive 与 Arco 在迁移期共存；Naive 主题和离散 API 共用同一份配置 -->
-    <n-config-provider v-bind="naiveConfigProviderProps">
-      <!-- 路由切换进度条：守卫 await（如刷新后回源用户信息）期间给可见反馈 -->
-      <div class="route-progress" :class="{active: routePending}"></div>
+  <n-config-provider v-bind="naiveConfigProviderProps">
+    <!-- 路由切换进度条：守卫 await（如刷新后回源用户信息）期间给可见反馈 -->
+    <div class="route-progress" :class="{active: routePending}"></div>
 
-      <AppHeader/>
+    <AppHeader/>
 
-      <!-- 【页面】页面内容区域（路由实现） -->
-      <main class="app-main">
-        <RouterView></RouterView>
-      </main>
-    </n-config-provider>
-  </a-config-provider>
+    <!-- 【页面】页面内容区域（路由实现） -->
+    <main class="app-main">
+      <RouterView></RouterView>
+    </main>
+  </n-config-provider>
 </template>
-
 
 <style scoped>
 /* 页面内容区域 */
@@ -74,6 +67,6 @@ onMounted(() => {
 .route-progress.active {
   width: 80%;
   opacity: 1;
-  transition: width 2s cubic-bezier(0.1, 0.9, 0.2, 1), opacity 0.1s ease;
+  transition: width 2s cubic-bezier(0.1, 0.9, 0.1, 1), opacity 0.1s ease;
 }
 </style>

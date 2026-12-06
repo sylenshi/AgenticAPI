@@ -6,164 +6,221 @@
     <header class="page-head">
       <h2>渠道配置</h2>
       <div class="action-bar">
-        <a-input v-model="searchKeyword" placeholder="搜索渠道名称" allow-clear class="search-box">
+        <n-input v-model:value="searchKeyword" placeholder="搜索渠道名称" clearable class="search-box">
           <template #prefix>
-            <icon-search/>
+            <SearchOutline/>
           </template>
-        </a-input>
+        </n-input>
         <div class="action-buttons">
-          <a-button :loading="loading" @click="fetchChannels">
+          <n-button :loading="loading" @click="fetchChannels">
             <template #icon>
-              <icon-refresh/>
+              <RefreshOutline/>
             </template>
             刷新
-          </a-button>
-          <a-button type="primary" @click="openAddDrawer">
+          </n-button>
+          <n-button type="primary" @click="openAddDrawer">
             <template #icon>
-              <icon-plus/>
+              <AddOutline/>
             </template>
             添加渠道
-          </a-button>
+          </n-button>
         </div>
       </div>
     </header>
 
     <!-- 【渠道列表】表格展示：白卡容器与其他控制台页统一 -->
     <div class="page-card">
-      <a-table
+      <n-data-table
           :data="filteredChannels"
           :loading="loading"
           :columns="columns"
-          row-key="channelName"
-          :bordered="{wrapper: true}"
+          :row-key="(row: channelInfoSchema) => row.channelName"
+          :bordered="true"
           :pagination="false"
-          :scroll="{x: 900}"
+          :scroll-x="900"
           size="small"
-      >
-        <template #status="{ record }">
-          <!-- 单向绑定，切换时调接口，成功后才更新本地状态 -->
-          <a-switch :model-value="record.status"
-                    @change="(val: string | number | boolean) => handleStatusChange(record, Boolean(val))"/>
-        </template>
-        <template #operations="{ record }">
-          <a-button type="text" size="small" @click="openEditDrawer(record)">编辑</a-button>
-        </template>
-      </a-table>
+      />
     </div>
 
     <!-- 【新增/编辑抽屉】复用同一表单，通过 dialogMode 区分 -->
-    <a-drawer
-        v-model:visible="drawerVisible"
-        :title="drawerTitle"
+    <!-- 结构复用 ModelDetailDrawer：固定头部 / 滚动正文 / 固定底部 -->
+    <n-drawer
+        v-model:show="drawerVisible"
         :width="520"
         :mask-closable="true"
-        unmount-on-close
+        display-directive="if"
+        :aria-label="drawerTitle"
+        :content-style="{ maxWidth: 'calc(100vw - 32px)' }"
     >
-      <a-form :model="channelForm" layout="vertical">
-        <!-- 基本信息 -->
-        <div class="config-section">
-          <h5>基本信息</h5>
-          <a-form-item label="渠道名称">
-            <!-- 编辑模式下渠道名称不可修改（后端不允许更新 channel_name） -->
-            <a-input
-                v-model="channelForm.channelName"
-                :disabled="dialogMode === 'edit'"
-                placeholder="例如: openai-main"
-            />
-          </a-form-item>
-          <a-form-item label="Base URL">
-            <a-input v-model="channelForm.baseUrl" placeholder="例如: https://api.openai.com/v1"/>
-          </a-form-item>
-          <a-form-item label="API Key">
-            <a-input-password v-model="channelForm.apiKey" placeholder="sk-..." allow-clear/>
-          </a-form-item>
-          <a-form-item label="支持模型">
-            <div class="tag-input-wrap">
-              <a-tag
-                  v-for="(m, i) in channelForm.supportModels"
-                  :key="i"
-                  closable
-                  size="small"
-                  @close="channelForm.supportModels.splice(i, 1)"
-              >{{ m }}
-              </a-tag>
-              <div class="tag-input-row">
-                <a-input
-                    v-model="newModelInput"
-                    size="small"
-                    placeholder="输入模型名后回车或点 + 添加"
-                    :style="{width: 220}"
-                    @press-enter="addModelTag"
+      <div class="drawer-layout">
+        <header class="drawer-header">
+          <span class="drawer-title">{{ drawerTitle }}</span>
+          <n-button quaternary size="tiny" aria-label="关闭抽屉" @click="drawerVisible = false">
+            <template #icon><CloseOutline/></template>
+          </n-button>
+        </header>
+
+        <div class="drawer-body">
+          <n-form :model="channelForm" label-placement="top">
+            <!-- 基本信息 -->
+            <div class="config-section">
+              <h5>基本信息</h5>
+              <n-form-item label="渠道名称">
+                <!-- 编辑模式下渠道名称不可修改（后端不允许更新 channel_name） -->
+                <n-input
+                    v-model:value="channelForm.channelName"
+                    :disabled="dialogMode === 'edit'"
+                    placeholder="例如: openai-main"
                 />
-                <a-button size="small" @click="addModelTag">
-                  <template #icon>
-                    <icon-plus/>
-                  </template>
-                </a-button>
-              </div>
+              </n-form-item>
+              <n-form-item label="Base URL">
+                <n-input v-model:value="channelForm.baseUrl" placeholder="例如: https://api.openai.com/v1"/>
+              </n-form-item>
+              <n-form-item label="API Key">
+                <n-input
+                    v-model:value="channelForm.apiKey"
+                    type="password"
+                    show-password-on="click"
+                    placeholder="sk-..."
+                    clearable
+                />
+              </n-form-item>
+              <n-form-item label="支持模型">
+                <div class="tag-input-wrap">
+                  <n-tag
+                      v-for="(m, i) in channelForm.supportModels"
+                      :key="i"
+                      closable
+                      size="small"
+                      @close="channelForm.supportModels.splice(i, 1)"
+                  >{{ m }}
+                  </n-tag>
+                  <div class="tag-input-row">
+                    <n-input
+                        v-model:value="newModelInput"
+                        size="small"
+                        placeholder="输入模型名后回车或点 + 添加"
+                        :style="{width: '220px'}"
+                        @keyup.enter="addModelTag"
+                    />
+                    <n-button size="small" @click="addModelTag">
+                      <template #icon>
+                        <AddOutline/>
+                      </template>
+                    </n-button>
+                  </div>
+                </div>
+              </n-form-item>
+              <n-form-item label="描述">
+                <n-input v-model:value="channelForm.description" type="textarea" placeholder="渠道备注信息"
+                         :maxlength="200" :autosize="{minRows: 2, maxRows: 4}"/>
+              </n-form-item>
             </div>
-          </a-form-item>
-          <a-form-item label="描述">
-            <a-textarea v-model="channelForm.description" placeholder="渠道备注信息" :max-length="200"
-                        :auto-size="{minRows: 2, maxRows: 4}"/>
-          </a-form-item>
+
+            <n-divider/>
+
+            <!-- 运行参数 -->
+            <div class="config-section">
+              <h5>运行参数</h5>
+              <n-form-item label="状态">
+                <n-switch v-model:value="channelForm.status"/>
+                <span class="switch-hint">{{ channelForm.status ? '启用' : '禁用' }}</span>
+              </n-form-item>
+              <n-form-item label="超时（秒）">
+                <!-- NInputNumber 清空后会抛 null，这里兜底回默认值，避免把 null 提交给后端 -->
+                <n-input-number
+                    :value="channelForm.timeout"
+                    :min="1"
+                    :max="600"
+                    :step="5"
+                    @update:value="channelForm.timeout = $event ?? 30"
+                />
+              </n-form-item>
+            </div>
+          </n-form>
         </div>
 
-        <a-divider/>
-
-        <!-- 运行参数 -->
-        <div class="config-section">
-          <h5>运行参数</h5>
-          <a-form-item label="状态">
-            <a-switch v-model="channelForm.status"/>
-            <span class="switch-hint">{{ channelForm.status ? '启用' : '禁用' }}</span>
-          </a-form-item>
-          <a-form-item label="超时（秒）">
-            <a-input-number v-model="channelForm.timeout" :min="1" :max="600" :step="5" mode="button"/>
-          </a-form-item>
-        </div>
-      </a-form>
-
-      <!-- 底部操作按钮 -->
-      <template #footer>
-        <div class="drawer-footer">
-          <a-button
+        <!-- 底部操作按钮 -->
+        <footer class="drawer-footer">
+          <n-button
               v-if="dialogMode === 'edit'"
-              type="text"
-              status="danger"
+              quaternary
+              type="error"
               @click="handleDelete(channelForm)"
           >删除渠道
-          </a-button>
+          </n-button>
           <div class="drawer-footer-actions">
-            <a-button @click="drawerVisible = false">取消</a-button>
-            <a-button type="primary" :loading="submitting" @click="handleSubmit">
+            <n-button @click="drawerVisible = false">取消</n-button>
+            <n-button type="primary" :loading="submitting" @click="handleSubmit">
               {{ dialogMode === 'add' ? '添加' : '保存' }}
-            </a-button>
+            </n-button>
           </div>
-        </div>
-      </template>
-    </a-drawer>
+        </footer>
+      </div>
+    </n-drawer>
   </div>
 </template>
 
 <script setup lang="ts">
-import {ref, reactive, computed, onMounted} from 'vue'
-import { Message } from '@/utils/message'
-import type {TableColumnData} from '@arco-design/web-vue'
+import {h, ref, reactive, computed, onMounted} from 'vue'
+import {
+  NButton,
+  NDataTable,
+  NDivider,
+  NDrawer,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NSwitch,
+  NTag,
+} from 'naive-ui'
+import type {DataTableColumns} from 'naive-ui'
+import {AddOutline, CloseOutline, RefreshOutline, SearchOutline} from '@vicons/ionicons5'
 import {getChannels, addChannel, updateChannel, deleteChannel} from '@/api/channels'
 import {getErrorMessage} from '@/api/request'
 import {confirmDialog} from '@/utils/feedback'
+import {Message} from '@/utils/message'
 import type {channelInfoSchema} from '@/types'
 
 /** ═══════════ 列表与筛选 ═══════════ */
 
-const columns: TableColumnData[] = [
-  {title: '渠道名称', dataIndex: 'channelName', width: 150},
-  {title: '状态', slotName: 'status', width: 80, align: 'center'},
-  {title: 'Base URL', dataIndex: 'baseUrl', minWidth: 220, ellipsis: true, tooltip: true},
-  {title: '支持模型', dataIndex: 'supportModels', minWidth: 180, ellipsis: true, tooltip: true},
-  {title: '超时(秒)', dataIndex: 'timeout', width: 100, align: 'center'},
-  {title: '操作', slotName: 'operations', width: 130, align: 'center'},
+const columns: DataTableColumns<channelInfoSchema> = [
+  {title: '渠道名称', key: 'channelName', width: 150},
+  {
+    title: '状态',
+    key: 'status',
+    width: 80,
+    align: 'center',
+    // 单向绑定，切换时调接口，成功后才更新本地状态
+    render: (row) =>
+        h(NSwitch, {
+          value: row.status,
+          'onUpdate:value': (val: boolean) => handleStatusChange(row, val),
+        }),
+  },
+  {title: 'Base URL', key: 'baseUrl', minWidth: 220, ellipsis: {tooltip: true}},
+  {
+    title: '支持模型',
+    key: 'supportModels',
+    minWidth: 180,
+    ellipsis: {tooltip: true},
+    // 数组按文本展示，悬浮 tooltip 查看全文
+    render: (row) => (row.supportModels ?? []).join(','),
+  },
+  {title: '超时(秒)', key: 'timeout', width: 100, align: 'center'},
+  {
+    title: '操作',
+    key: 'operations',
+    width: 130,
+    align: 'center',
+    render: (row) =>
+        h(NButton, {
+          quaternary: true,
+          size: 'small',
+          onClick: () => openEditDrawer(row),
+        }, {default: () => '编辑'}),
+  },
 ]
 
 const loading = ref(false)              // 表格加载状态
@@ -377,6 +434,51 @@ onMounted(() => {
   gap: var(--space-2);
 }
 
+/* 抽屉布局：固定头部 / 滚动正文 / 固定底部（与 ModelDetailDrawer 结构一致） */
+.drawer-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.drawer-title {
+  font-size: 16px;
+  font-weight: var(--font-semibold);
+  color: var(--color-text);
+}
+
+.drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+.drawer-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  padding: 16px 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.drawer-footer-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
 /* 抽屉表单 */
 .config-section {
   margin-bottom: var(--space-2);
@@ -413,17 +515,5 @@ onMounted(() => {
   display: flex;
   gap: var(--space-1);
   align-items: center;
-}
-
-.drawer-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-
-.drawer-footer-actions {
-  display: flex;
-  gap: var(--space-2);
 }
 </style>

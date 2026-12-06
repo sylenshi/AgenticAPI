@@ -64,14 +64,14 @@
         <h1 class="hero-title">由 Agent 自主运营维护的<br/><span class="hero-title-key">新一代智能 API 中转站</span>
         </h1>
         <div class="hero-actions">
-          <n-button type="primary" class="home-action hero-primary" @click="goToModelsPage">查看模型广场</n-button>
+          <n-button type="primary" size="large" class="home-action hero-primary" @click="goToModelsPage">查看模型广场</n-button>
           <n-button class="home-action" @click="handleStart">立即开始使用</n-button>
         </div>
 
       </div>
-      <div class="scroll-hint" @click="scrollToPage(1)">
+      <button type="button" class="scroll-hint" aria-label="下一屏" @click="scrollToPage(1)">
         <ChevronDownOutline/>
-      </div>
+      </button>
     </section>
 
     <!-- 屏2：模型广场（真实模型卡片模拟） -->
@@ -127,13 +127,22 @@
         </div>
         <div class="slide-visual">
           <div class="mock-chat">
+            <div class="mock-chat-head">
+              <div class="mock-chat-head-dots" aria-hidden="true">
+                <span class="dot dot-gold"></span>
+                <span class="dot dot-green"></span>
+                <span class="dot dot-violet"></span>
+              </div>
+              <span class="mock-chat-head-title">模型工坊 · 实时预览</span>
+              <span class="mock-chat-head-status"><span class="dot dot-green"></span>流式输出</span>
+            </div>
             <div class="mock-chat-row mock-chat-user">我在接入后想切换模型，需要修改业务代码吗？</div>
             <div class="mock-chat-row mock-chat-ai">
               <!-- 思维链折叠块：对齐工坊页面 .reasoning-block 的橙色配色 -->
               <div class="mock-reasoning">
                 <div class="mock-reasoning-header">
-                  <ChevronForwardOutline class="mock-reasoning-arrow"/>
-                  <span>🧠 思考中 ...</span>
+                  <SparklesOutline class="mock-reasoning-icon"/>
+                  <span>思考中 ...</span>
                 </div>
                 <div class="mock-reasoning-text">
                   用户关注模型切换的代码侵入性。AgenticAPI 网关已实现 OpenAI
@@ -148,8 +157,8 @@
               </div>
             </div>
             <div class="mock-chat-meta">
-              <span>step-3.7-flash |</span>
-              <span>temperature 0.7 |</span>
+              <span>step-3.7-flash</span>
+              <span>temperature 0.7</span>
               <span>耗时 1.2s · 72 tokens/s</span>
             </div>
           </div>
@@ -197,7 +206,9 @@
           <!-- 调用次数折线图：直接复用监控页 LineChart 组件，配色与结构完全一致 -->
           <div class="mock-chart-card">
             <div class="mock-chart-title">调用次数</div>
-            <LineChart :x-data="monitorXData" :series="monitorSeries" unit="次" renderer="svg"/>
+            <div class="mock-chart-canvas">
+              <LineChart :x-data="monitorXData" :series="monitorSeries" unit="次" renderer="svg"/>
+            </div>
           </div>
         </div>
       </div>
@@ -306,8 +317,10 @@ resp = client.chat.completions.create(
       <button
           v-for="(s, i) in sections"
           :key="s.label"
+          type="button"
           class="slide-dot"
           :class="{ 'slide-dot-active': currentIndex === i }"
+          :aria-current="currentIndex === i ? 'true' : undefined"
           :title="s.label"
           @click="scrollToPage(i)"
       ><span class="slide-dot-label">{{ s.label }}</span></button>
@@ -324,7 +337,7 @@ resp = client.chat.completions.create(
 import {ref, computed, onMounted, onUnmounted} from 'vue'
 import {useRouter} from 'vue-router'
 import {NButton} from 'naive-ui'
-import {ChevronDownOutline, ChevronForwardOutline} from '@vicons/ionicons5'
+import {ChevronDownOutline, ChevronForwardOutline, SparklesOutline} from '@vicons/ionicons5'
 import {useModelListStore} from '@/stores/modelList'
 import {useUserStore} from '@/stores/user'
 import LobeIcon from '@/components/common/LobeIcon.vue'
@@ -406,52 +419,99 @@ const showcaseModels = computed(() => {
 })
 
 
-// ═══════════ 整页滑动控制（滚轮 / 触摸 / 键盘 / 圆点） ═══════════
+// ═══════════ 整页滑动控制（滚轮 / 键盘 / 圆点；移动端使用原生滚动） ═══════════
 const containerRef = ref<HTMLDivElement | null>(null)
 const currentIndex = ref(0)
 const isScrolling = ref(false)
-// 窄屏（手机）退化为普通纵向滚动，不做滚轮劫持
 const desktopQuery = window.matchMedia('(min-width: 769px)')
+const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-function scrollToPage(index: number) {
-  if (index < 0 || index >= sections.length) return
-  if (isScrolling.value) return
+let pendingIndex: number | null = null
+let scrollFrame = 0
+let scrollFallbackTimer: number | undefined
+let scrollSilenceTimer: number | undefined
+let resizeTimer: number | undefined
 
-  currentIndex.value = index
+function getSlides() {
+  return Array.from(containerRef.value?.querySelectorAll<HTMLElement>('.slide') ?? [])
+}
+
+function syncCurrentIndex() {
   const container = containerRef.value
   if (!container) return
 
-  if (desktopQuery.matches) {
-    isScrolling.value = true
-    container.scrollTo({top: index * container.clientHeight, behavior: 'smooth'})
-    setTimeout(() => {
-      isScrolling.value = false
-    }, 700)
-  } else {
-    container.scrollTo({top: index * container.clientHeight, behavior: 'smooth'})
+  const scrollTop = container.scrollTop
+  let nextIndex = 0
+  let minDistance = Number.POSITIVE_INFINITY
+  getSlides().forEach((slide, index) => {
+    const distance = Math.abs(slide.offsetTop - scrollTop)
+    if (distance < minDistance) {
+      minDistance = distance
+      nextIndex = index
+    }
+  })
+
+  if (nextIndex !== currentIndex.value) currentIndex.value = nextIndex
+}
+
+function clearScrollTimers() {
+  if (scrollFallbackTimer !== undefined) window.clearTimeout(scrollFallbackTimer)
+  if (scrollSilenceTimer !== undefined) window.clearTimeout(scrollSilenceTimer)
+  scrollFallbackTimer = undefined
+  scrollSilenceTimer = undefined
+}
+
+function finishScrolling() {
+  if (!isScrolling.value) return
+  isScrolling.value = false
+  clearScrollTimers()
+  syncCurrentIndex()
+
+  const nextIndex = pendingIndex
+  pendingIndex = null
+  if (nextIndex !== null) scrollToPage(nextIndex)
+}
+
+function scheduleScrollSilence() {
+  if (scrollSilenceTimer !== undefined) window.clearTimeout(scrollSilenceTimer)
+  scrollSilenceTimer = window.setTimeout(finishScrolling, 150)
+}
+
+function handleScroll() {
+  if (scrollFrame) return
+  scrollFrame = requestAnimationFrame(() => {
+    scrollFrame = 0
+    syncCurrentIndex()
+    if (isScrolling.value) scheduleScrollSilence()
+  })
+}
+
+function scrollToPage(index: number) {
+  if (index < 0 || index >= sections.length) return
+  if (isScrolling.value) {
+    pendingIndex = index
+    return
   }
+
+  const container = containerRef.value
+  const slide = getSlides()[index]
+  if (!container || !slide) return
+
+  isScrolling.value = true
+  pendingIndex = null
+  container.scrollTo({
+    top: slide.offsetTop,
+    behavior: reduceMotionQuery.matches ? 'auto' : 'smooth',
+  })
+  scrollFallbackTimer = window.setTimeout(finishScrolling, 1200)
 }
 
 const handleWheel = (e: WheelEvent) => {
   if (!desktopQuery.matches) return
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
   e.preventDefault()
-  if (isScrolling.value) return
   if (e.deltaY > 10) scrollToPage(currentIndex.value + 1)
   else if (e.deltaY < -10) scrollToPage(currentIndex.value - 1)
-}
-
-let touchStartY = 0
-const handleTouchStart = (e: TouchEvent) => {
-  const touch = e.touches[0]
-  if (touch) touchStartY = touch.clientY
-}
-const handleTouchMove = (e: TouchEvent) => {
-  if (isScrolling.value) return
-  const touch = e.touches[0]
-  if (!touch) return
-  const diff = touch.clientY - touchStartY
-  if (diff < -40) scrollToPage(currentIndex.value + 1)
-  else if (diff > 40) scrollToPage(currentIndex.value - 1)
 }
 
 const handleKeydown = (e: KeyboardEvent) => {
@@ -460,6 +520,23 @@ const handleKeydown = (e: KeyboardEvent) => {
   if (target?.closest?.('input, textarea, [role="dialog"], [aria-modal="true"], [class*="-modal"], [class*="-drawer"]')) return
   if (e.key === 'ArrowDown' || e.key === 'PageDown') scrollToPage(currentIndex.value + 1)
   else if (e.key === 'ArrowUp' || e.key === 'PageUp') scrollToPage(currentIndex.value - 1)
+  else if (e.key === 'Home') scrollToPage(0)
+  else if (e.key === 'End') scrollToPage(sections.length - 1)
+}
+
+function handleResize() {
+  if (resizeTimer !== undefined) window.clearTimeout(resizeTimer)
+  resizeTimer = window.setTimeout(() => {
+    if (!desktopQuery.matches) return
+    const container = containerRef.value
+    const slide = getSlides()[currentIndex.value]
+    if (!container || !slide) return
+    isScrolling.value = false
+    pendingIndex = null
+    clearScrollTimers()
+    container.scrollTo({top: slide.offsetTop, behavior: 'auto'})
+    syncCurrentIndex()
+  }, 120)
 }
 
 onMounted(() => {
@@ -467,18 +544,23 @@ onMounted(() => {
   if (!dom) return
   // passive:false 才能调用 e.preventDefault()（滚轮劫持仅在桌面生效）
   dom.addEventListener('wheel', handleWheel, {passive: false})
-  dom.addEventListener('touchstart', handleTouchStart, {passive: true})
-  dom.addEventListener('touchmove', handleTouchMove, {passive: true})
+  dom.addEventListener('scroll', handleScroll, {passive: true})
+  dom.addEventListener('scrollend', finishScrolling)
   window.addEventListener('keydown', handleKeydown)
+  window.addEventListener('resize', handleResize)
 })
 
 onUnmounted(() => {
   const dom = containerRef.value
   if (!dom) return
   dom.removeEventListener('wheel', handleWheel)
-  dom.removeEventListener('touchstart', handleTouchStart)
-  dom.removeEventListener('touchmove', handleTouchMove)
+  dom.removeEventListener('scroll', handleScroll)
+  dom.removeEventListener('scrollend', finishScrolling)
   window.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('resize', handleResize)
+  if (scrollFrame) cancelAnimationFrame(scrollFrame)
+  if (resizeTimer !== undefined) window.clearTimeout(resizeTimer)
+  clearScrollTimers()
 })
 
 // ═══════════ 首屏动态标识：鼠标视差（摘取自参考 HTML，reduced-motion 时静止） ═══════════
@@ -501,6 +583,7 @@ function resetMarkPointer() {
 }
 
 function markFrame() {
+  if (markReduce) return
   markPx += (markTx - markPx) * 0.055
   markPy += (markTy - markPy) * 0.055
   const el = heroSectionRef.value
@@ -555,12 +638,6 @@ onUnmounted(() => {
   letter-spacing: normal;
 }
 
-.home-page .stat-value {
-  font-size: 20px;
-  font-weight: var(--font-semibold);
-  letter-spacing: normal;
-}
-
 .home-page :deep(.home-action) {
   font-weight: var(--font-normal);
   letter-spacing: normal;
@@ -581,8 +658,8 @@ onUnmounted(() => {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 1080px;
-  padding: var(--space-6) var(--space-6);
+  max-width: 1200px;
+  padding: var(--space-8) var(--space-6);
   /* 入场动效：仅当前屏内容完全显形，其余屏降低存在感 */
   opacity: 0.3;
   transform: translateY(14px);
@@ -596,7 +673,7 @@ onUnmounted(() => {
 
 /* 眉题：等宽字体 + 宽字距，工程产品风格 */
 .slide-eyebrow {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-2);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: var(--font-medium);
@@ -625,20 +702,20 @@ onUnmounted(() => {
 }
 
 .slide-title {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-4);
   font-family: var(--font-display);
-  font-size: var(--text-3xl);
+  font-size: clamp(30px, 2.6vw, 40px);
   font-weight: var(--font-semibold);
   /* 衬线中文标题：留出呼吸感，字距微放、行高放宽 */
   letter-spacing: 0.035em;
   color: var(--color-text);
-  line-height: 1.45;
+  line-height: 1.35;
 }
 
 .slide-desc {
-  margin: 0 0 var(--space-5);
+  margin: 0 0 var(--space-6);
   font-size: var(--text-base);
-  line-height: var(--leading-relaxed);
+  line-height: 1.7;
   color: var(--color-text-secondary);
   max-width: 30em;
 }
@@ -770,17 +847,25 @@ onUnmounted(() => {
   bottom: 18px;
   z-index: 2;
   transform: translateX(-50%);
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   background-color: var(--color-white);
   cursor: pointer;
+  appearance: none;
   animation: hint-float 2s ease-in-out infinite;
+}
+
+.scroll-hint:focus-visible,
+.slide-dot:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
 }
 
 @keyframes hint-float {
@@ -852,12 +937,10 @@ onUnmounted(() => {
 .mock-chart:hover,
 .mock-panel:hover,
 .mock-code:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .mock-stat:hover {
-  transform: translateY(-2px);
   box-shadow: var(--shadow-md);
 }
 
@@ -889,20 +972,21 @@ onUnmounted(() => {
 .mock-reasoning-header {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: 4px 8px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-xs);
+  font-weight: var(--font-medium);
   color: var(--color-accent-dark);
 }
 
-/* 展开态：箭头旋转 90° 朝下（静态展示，不做点击折叠交互） */
-.mock-reasoning-arrow {
-  font-size: 12px;
-  transform: rotate(90deg);
+.mock-reasoning-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .mock-reasoning-text {
-  padding: 6px 10px 8px;
+  padding: var(--space-2) var(--space-3);
   font-size: var(--text-xs);
   line-height: 1.7;
   color: var(--color-text-secondary);
@@ -994,7 +1078,7 @@ onUnmounted(() => {
   display: flex;
   gap: var(--space-4);
   font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
 }
 
 .mock-model-price b {
@@ -1010,15 +1094,47 @@ onUnmounted(() => {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  padding: var(--space-4);
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
+  gap: var(--space-4);
+}
+
+.mock-chat-head {
+  display: flex;
+  align-items: center;
   gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.mock-chat-head-dots {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.mock-chat-head-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--font-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mock-chat-head-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-success);
+  white-space: nowrap;
 }
 
 .mock-chat-row {
-  max-width: 86%;
-  padding: var(--space-2) var(--space-3);
+  max-width: 90%;
+  padding: var(--space-3) var(--space-4);
   font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
   border-radius: var(--radius-lg);
@@ -1058,12 +1174,19 @@ onUnmounted(() => {
 
 .mock-chat-meta {
   display: flex;
-  gap: var(--space-4);
-  padding-top: var(--space-2);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3);
   border-top: 1px dashed var(--color-border);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
+}
+
+.mock-chat-meta span + span::before {
+  content: '·';
+  margin-right: var(--space-2);
+  color: var(--color-text-disabled);
 }
 
 /* ═══════════ 屏4：监控面板缩略版（4 卡片 2×2 + 调用次数折线图） ═══════════ */
@@ -1075,13 +1198,13 @@ onUnmounted(() => {
   margin-bottom: var(--space-3);
 }
 
-/* 缩略面板里卡片收紧一点，数值字号从 20px 降到 16px 更协调（可选） */
+/* 缩略面板里卡片保留足够呼吸感，数值与标题拉开层级 */
 .mock-stat-grid .stat-card {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
 }
 
 .mock-stat-grid .stat-value {
-  font-size: var(--text-base);
+  font-size: clamp(18px, 1.6vw, 22px);
 }
 
 /* 折线图卡片：复用监控页 .chart-cell 的白底卡片质感 */
@@ -1089,14 +1212,23 @@ onUnmounted(() => {
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  padding: var(--space-3);
+  padding: var(--space-4);
 }
 
 .mock-chart-title {
   font-weight: var(--font-semibold);
   font-size: var(--text-sm);
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-3);
   color: var(--color-text);
+}
+
+.mock-chart-canvas {
+  height: clamp(190px, 24vh, 260px);
+}
+
+.mock-chart-canvas :deep(.line-chart) {
+  height: 100%;
+  min-height: 0;
 }
 
 /* 屏5：控制台列表 */
@@ -1143,7 +1275,7 @@ onUnmounted(() => {
 
 .mock-panel-tag {
   font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   background-color: var(--color-gray-50);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -1305,7 +1437,8 @@ onUnmounted(() => {
   transition: opacity var(--transition-fast);
 }
 
-.slide-dot:hover .slide-dot-label {
+.slide-dot:hover .slide-dot-label,
+.slide-dot:focus-visible .slide-dot-label {
   opacity: 1;
 }
 
@@ -1320,25 +1453,63 @@ onUnmounted(() => {
   z-index: 10;
 }
 
-/* ═══════════ 响应式：窄屏退化为普通滚动 ═══════════ */
-@media (prefers-reduced-motion: reduce) {
-  .scroll-hint,
-  .mock-caret {
-    animation: none;
+/* ═══════════ 响应式：窄屏退化为原生滚动 ═══════════ */
+@media (min-width: 769px) and (max-width: 1200px) {
+  .slide-inner {
+    max-width: 100%;
+    padding-left: var(--space-8);
+    padding-right: var(--space-8);
+  }
+
+  .split,
+  .split-reverse {
+    gap: var(--space-8);
+  }
+}
+
+@media (min-width: 769px) and (max-height: 820px) {
+  .slide-inner {
+    padding-top: var(--space-4);
+    padding-bottom: var(--space-4);
+  }
+
+  .slide-title {
+    font-size: var(--text-3xl);
+  }
+
+  .slide-hero .mark-flow-wrap {
+    max-height: clamp(220px, 38vh, 340px);
+  }
+
+  .mock-chat {
+    padding: var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .mock-chat-row {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .mock-chart-canvas {
+    height: clamp(160px, 21vh, 210px);
   }
 }
 
 @media (max-width: 768px) {
   .home-page {
     overflow-y: auto;
+    scroll-snap-type: y proximity;
   }
 
   .slide {
     min-height: 100%;
     padding: var(--space-8) 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
 
   .slide-inner {
+    padding: var(--space-6);
     opacity: 1;
     transform: none;
   }
@@ -1359,10 +1530,41 @@ onUnmounted(() => {
     order: 0;
   }
 
+  .mock-chat {
+    padding: var(--space-4);
+  }
+
+  .mock-chat-head-status {
+    display: none;
+  }
+
+  .mock-chart-canvas {
+    height: 220px;
+  }
+
+  .mock-stat-grid .stat-value {
+    font-size: var(--text-lg);
+  }
+
   .slide-dots,
   .slide-counter,
   .scroll-hint {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-hint,
+  .mock-caret {
+    animation: none;
+  }
+
+  .slide-inner,
+  .mock-model-card,
+  .mock-chat,
+  .mock-panel,
+  .mock-code {
+    transition: none;
   }
 }
 
@@ -1375,7 +1577,7 @@ onUnmounted(() => {
   pointer-events: none;
 }
 
-/* 首屏单独放宽内容容器（其余分屏保持 1080px），否则放大后的组件会被卡在原宽度 */
+/* 首屏单独放宽内容容器（其余分屏保持 1200px），否则放大后的组件会被卡在原宽度 */
 .slide-hero .hero-inner {
   max-width: 1400px;
 }

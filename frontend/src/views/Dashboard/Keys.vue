@@ -13,62 +13,44 @@
     <div class="page-card">
       <!-- 创建密钥 -->
       <div class="create-row">
-        <a-input v-model="newName" placeholder="密钥备注名，如：我的测试脚本" :max-length="50" allow-clear
-                 :style="{width: 320}" @press-enter="handleCreate"/>
-        <a-button type="primary" :loading="creating" :disabled="keys.length >= MAX_KEYS" @click="handleCreate">
+        <n-input v-model:value="newName" placeholder="密钥备注名，如：我的测试脚本" :maxlength="50" clearable
+                 :style="{width: '320px'}" @keyup.enter="handleCreate"/>
+        <n-button type="primary" :loading="creating" :disabled="keys.length >= MAX_KEYS" @click="handleCreate">
           <template #icon>
-            <icon-plus/>
+            <AddOutline/>
           </template>
           创建密钥（{{ keys.length }}/{{ MAX_KEYS }}）
-        </a-button>
+        </n-button>
       </div>
 
       <!-- 密钥列表 -->
-      <a-table
+      <n-data-table
           v-if="keys.length"
           :data="keys"
           :columns="columns"
-          row-key="id"
-          :bordered="{wrapper: true}"
+          :row-key="(row: apiKeyItem) => row.id"
+          :bordered="true"
           :pagination="false"
-          :scroll="{x: 720}"
+          :scroll-x="720"
           class="keys-table"
-          column-resizable
           size="small"
-      >
-        <template #name="{ record }">
-          {{ record.name }}
-        </template>
-        <template #key="{ record }">
-          <a-typography-text code copyable>{{ record.key }}</a-typography-text>
-        </template>
-        <template #status="{ record }">
-          <a-tooltip :content="record.status ? '点击禁用' : '点击启用'" position="top">
-            <a-switch size="small" :model-value="!!record.status" @change="handleToggle(record)"/>
-          </a-tooltip>
-        </template>
-        <template #createTime="{ record }">{{ formatTime(record.createTime) }}</template>
-        <template #lastUsedTime="{ record }">
-          {{ record.lastUsedTime ? formatTime(record.lastUsedTime) : '未使用' }}
-        </template>
-        <template #operations="{ record }">
-          <a-button type="text" size="small" status="danger" @click="handleDelete(record)">删除</a-button>
-        </template>
-      </a-table>
-      <a-empty v-else description="还没有密钥，先创建一个吧" class="keys-empty"/>
+      />
+      <n-empty v-else description="还没有密钥，先创建一个吧" class="keys-empty"/>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import {onMounted, ref} from 'vue'
-import { Message } from '@/utils/message'
-import type {TableColumnData} from '@arco-design/web-vue'
+import {h, onMounted, ref} from 'vue'
+import {NButton, NDataTable, NEmpty, NInput, NSwitch, NTooltip} from 'naive-ui'
+import type {DataTableColumns} from 'naive-ui'
+import {AddOutline, CopyOutline} from '@vicons/ionicons5'
+import {Message} from '@/utils/message'
 import {getKeys, createKey, updateKey, deleteKey} from '@/api/keys'
 import type {apiKeyItem} from '@/api/keys'
 import {getErrorMessage} from '@/api/request'
 import {useSiteStore} from '@/stores/site'
-import {confirmDialog} from '@/utils/feedback'
+import {confirmDialog, copyText} from '@/utils/feedback'
 
 // 对外中转接口地址（来自站点配置，随部署地址自动变化）
 const siteStore = useSiteStore()
@@ -78,14 +60,64 @@ const keys = ref<apiKeyItem[]>([])
 const newName = ref('')
 const creating = ref(false)
 
-const columns: TableColumnData[] = [
-  {title: 'ID', dataIndex: 'id', width: 80},
-  {title: '备注名', dataIndex: 'name', minWidth: 100},
-  {title: '密钥', slotName: 'key', minWidth: 240},
-  {title: '状态', slotName: 'status', width: 90, align: 'center'},
-  {title: '创建时间', slotName: 'createTime', width: 170},
-  {title: '最后使用', slotName: 'lastUsedTime', width: 170},
-  {title: '操作', slotName: 'operations', width: 130},
+const columns: DataTableColumns<apiKeyItem> = [
+  {title: 'ID', key: 'id', width: 80, resizable: true, render: (row) => String(row.id)},
+  {title: '备注名', key: 'name', minWidth: 100, resizable: true},
+  {
+    title: '密钥',
+    key: 'key',
+    minWidth: 240,
+    resizable: true,
+    // 密钥展示：code 等宽内衬 + 复制按钮（NButton 为原生 button，可键盘操作）
+    render: (row) =>
+        h('span', {class: 'key-cell'}, [
+          h('code', null, row.key),
+          h(NButton, {
+            quaternary: true,
+            size: 'tiny',
+            title: '复制',
+            'aria-label': `复制密钥 ${row.name}`,
+            onClick: () => copyText(row.key),
+          }, {icon: () => h(CopyOutline)}),
+        ]),
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 90,
+    align: 'center',
+    resizable: true,
+    // 单向绑定，切换时调接口，成功后才重新拉取列表
+    render: (row) =>
+        h(NTooltip, {placement: 'top'}, {
+          trigger: () => h(NSwitch, {
+            size: 'small',
+            value: !!row.status,
+            'onUpdate:value': () => handleToggle(row),
+          }),
+          default: () => (row.status ? '点击禁用' : '点击启用'),
+        }),
+  },
+  {title: '创建时间', key: 'createTime', width: 170, resizable: true, render: (row) => formatTime(row.createTime)},
+  {
+    title: '最后使用',
+    key: 'lastUsedTime',
+    width: 170,
+    resizable: true,
+    render: (row) => (row.lastUsedTime ? formatTime(row.lastUsedTime) : '未使用'),
+  },
+  {
+    title: '操作',
+    key: 'operations',
+    width: 130,
+    render: (row) =>
+        h(NButton, {
+          quaternary: true,
+          type: 'error',
+          size: 'small',
+          onClick: () => handleDelete(row),
+        }, {default: () => '删除'}),
+  },
 ]
 
 const formatTime = (time: string | null) => (time ? time.slice(0, 10) : '-')
@@ -161,8 +193,7 @@ onMounted(load)
   margin-top: var(--space-2);
 }
 
-/* 密钥展示：mono 等宽 + 圆角灰底内衬，替代 Arco code 默认的方角样式
-   （padding 与全局表格密度对齐，避免撑高行） */
+/* 密钥展示：mono 等宽 + 圆角灰底内衬，padding 与全局表格密度对齐，避免撑高行 */
 .keys-table :deep(code) {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -172,8 +203,15 @@ onMounted(load)
   border-radius: var(--radius-md);
 }
 
+/* 密钥单元格：code 文本 + 复制按钮（键盘可达）排成一行 */
+.keys-table :deep(.key-cell) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 /* ID 等短字段列不折行：列宽被压缩时 "12" 会在数字中间断成两行 */
-.keys-table :deep(.arco-table-tr > .arco-table-td:first-child) {
+.keys-table :deep(.n-data-table-tr > .n-data-table-td:first-child) {
   white-space: nowrap;
 }
 

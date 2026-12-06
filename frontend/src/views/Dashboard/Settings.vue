@@ -15,9 +15,10 @@
         <h3 class="settings-card-title">监控配置</h3>
         <div class="settings-row">
           <span class="settings-label">对话记录阈值</span>
-          <a-input-number
-              v-model="form.chatRecordMaxTokens" :min="100" :max="1000000" :step="500"
-              mode="button" :style="{width: '160px'}"
+          <n-input-number
+              :value="form.chatRecordMaxTokens" :min="100" :max="1000000" :step="500"
+              @update:value="form.chatRecordMaxTokens = $event ?? snapshot.chatRecordMaxTokens"
+              class="settings-control"
           />
           <span class="settings-tip">输入+输出 token 合计不超过该值的调用才记录对话内容（对所有开启日志的模型生效）</span>
         </div>
@@ -28,10 +29,12 @@
         <h3 class="settings-card-title">维护 Agent</h3>
         <div class="settings-row">
           <span class="settings-label">默认模型</span>
-          <a-select
-              v-model="form.agentDefaultModel" :options="modelOptions"
-              placeholder="未指定（跟随默认解析链）" allow-clear allow-search
-              :style="{width: '300px'}"
+          <!-- 表单语义保持空串；Naive 需传 null 才会展示占位符，清除时回转空串 -->
+          <n-select
+              :value="form.agentDefaultModel || null" :options="modelOptions"
+              placeholder="未指定（跟随默认解析链）" clearable filterable
+              class="settings-control settings-control--wide"
+              @update:value="form.agentDefaultModel = $event ?? ''"
           />
         </div>
         <p class="settings-tip settings-tip-block">
@@ -41,9 +44,10 @@
         </p>
         <div class="settings-row">
           <span class="settings-label">单任务成本上限</span>
-          <a-input-number
-              v-model="form.agentTaskCostLimit" :min="0" :max="100000" :precision="2" :step="0.5"
-              mode="button" :style="{width: '160px'}"
+          <n-input-number
+              :value="form.agentTaskCostLimit" :min="0" :max="100000" :precision="2" :step="0.5"
+              @update:value="form.agentTaskCostLimit = $event ?? snapshot.agentTaskCostLimit"
+              class="settings-control"
           />
           <span class="settings-tip">一条指令触发的完整任务累计费用达到该值（元）后，Agent 自动小结收尾，可在对话中一键继续（0 = 不限）</span>
         </div>
@@ -54,24 +58,23 @@
         <h3 class="settings-card-title">用户注册</h3>
         <div class="settings-row">
           <span class="settings-label">正式注册初始余额</span>
-          <a-input-number
-              v-model="form.registerInitialBalance" :min="0" :max="100000" :precision="2" :step="1"
-              mode="button" :style="{width: '160px'}"
+          <n-input-number
+              :value="form.registerInitialBalance" :min="0" :max="100000" :precision="2" :step="1"
+              @update:value="form.registerInitialBalance = $event ?? snapshot.registerInitialBalance"
+              class="settings-control"
           />
         </div>
         <div class="settings-row">
           <span class="settings-label">正式注册用户分组</span>
-          <a-select v-model="form.registerUserGroup" :style="{width: '160px'}">
-            <a-option value="vip">vip（可调用全部分组模型）</a-option>
-            <a-option value="free">free（仅免费分组模型）</a-option>
-          </a-select>
+          <n-select v-model:value="form.registerUserGroup" :options="registerGroupOptions" class="settings-control"/>
           <span class="settings-tip">新注册账号的默认模型分组；访客固定为 free 不受此项影响</span>
         </div>
         <div class="settings-row">
           <span class="settings-label">访客初始余额</span>
-          <a-input-number
-              v-model="form.guestInitialBalance" :min="0" :max="100000" :precision="2" :step="1"
-              mode="button" :style="{width: '160px'}"
+          <n-input-number
+              :value="form.guestInitialBalance" :min="0" :max="100000" :precision="2" :step="1"
+              @update:value="form.guestInitialBalance = $event ?? snapshot.guestInitialBalance"
+              class="settings-control"
           />
           <span class="settings-tip">访客账号可被批量创建，金额过大有被刷风险，建议保持 0 或小额</span>
         </div>
@@ -79,7 +82,7 @@
       </div>
 
       <div class="settings-footer">
-        <a-button type="primary" :loading="saving" :disabled="!hasChanges" @click="save">保存设置</a-button>
+        <n-button type="primary" :loading="saving" :disabled="!hasChanges" @click="save">保存设置</n-button>
         <span v-if="!hasChanges" class="settings-tip">暂无未保存的修改</span>
       </div>
     </div>
@@ -88,6 +91,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, reactive, ref} from 'vue'
+import {NButton, NInputNumber, NSelect} from 'naive-ui'
 import { Message } from '@/utils/message'
 import {getModels} from '@/api/models'
 import {getErrorMessage} from '@/api/request'
@@ -121,6 +125,12 @@ const hasChanges = computed(() =>
 // 默认模型下拉：站内启用模型（管理员视角全量列表，按名称排序）
 // 展示模型名（name）——label 字段存的是供应商名，不适合在这里当选项文本
 const modelOptions = ref<{ label: string; value: string }[]>([])
+
+// 正式注册用户分组选项
+const registerGroupOptions = [
+  {label: 'vip（可调用全部分组模型）', value: 'vip'},
+  {label: 'free（仅免费分组模型）', value: 'free'},
+]
 
 async function loadModels() {
   try {
@@ -156,7 +166,7 @@ async function loadSettings() {
 async function save() {
   saving.value = true
   try {
-    // 只提交变化字段（allow-clear 后是 undefined，转为空串 = 清除指定恢复默认链）
+    // 只提交变化字段（下拉清除后已转为空串 = 清除指定恢复默认链）
     const payload: Record<string, string | number> = {}
     if (form.chatRecordMaxTokens !== snapshot.chatRecordMaxTokens) payload.chatRecordMaxTokens = form.chatRecordMaxTokens
     if ((form.agentDefaultModel ?? '') !== snapshot.agentDefaultModel) payload.agentDefaultModel = form.agentDefaultModel ?? ''
@@ -215,6 +225,14 @@ onMounted(() => {
   color: var(--color-text);
 }
 
+.settings-control {
+  width: 160px;
+}
+
+.settings-control--wide {
+  width: 300px;
+}
+
 .settings-tip {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
@@ -228,5 +246,30 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .settings-page {
+    padding: var(--space-4);
+  }
+
+  .settings-card {
+    padding: var(--space-4);
+  }
+
+  .settings-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  .settings-label {
+    min-width: 0;
+  }
+
+  .settings-row :deep(.settings-control) {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 </style>

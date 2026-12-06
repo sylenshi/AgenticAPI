@@ -2,7 +2,7 @@
 
 > LLM API 中转站平台 ｜ 当前版本 v0.15.2（2026-11-09）｜ 持续迭代中
 
-基于 Agent 的 API 中转站：对外提供 OpenAI 兼容的大模型接口（密钥鉴权、分组权限、渠道轮询、按 token 计费），配套模型工坊 Playground 与站点维护 Agent（25 个白名单运维工具 + 容器沙箱）。前端 Vue3 + TypeScript，后端 FastAPI + Python（全异步），数据库 MySQL。
+基于 Agent 的 API 中转站：对外提供 OpenAI 兼容的大模型接口（密钥鉴权、分组权限、渠道轮询、按 token 计费），配套模型工坊 Playground 与站点维护 Agent（25 个白名单运维工具 + 容器沙箱）。前端 Vue3 + TypeScript + Naive UI，后端 FastAPI + Python（全异步），数据库 MySQL。
 
 ## 功能特性
 

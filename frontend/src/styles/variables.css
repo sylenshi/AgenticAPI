@@ -1,17 +1,17 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    CSS Variables — Design Tokens
-   配色对齐 Arco Design（字节系企业级 SaaS / 火山引擎同源风格），仅亮色主题。
+   配色采用字节系企业级 SaaS / 火山引擎同源风格，仅亮色主题。
    2026-11 改版：接入自托管中文字体（MiSans VF）、补充密度/层次令牌、
    收敛内容区底色与侧栏宽度，使紧凑控制台的层级更清晰。
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
   /* ── 颜色系统 ─────────────────────────────────────────────────────────── */
-  /* 品牌色：arcoblue */
+  /* 品牌色：企业蓝 */
   --color-primary: #165dff;
-  --color-primary-light: #4080ff;   /* arcoblue-5，悬停态 */
-  --color-primary-lighter: #e8f3ff; /* arcoblue-1，浅底选中态 */
-  --color-primary-dark: #0e42d2;    /* arcoblue-7，按压态 */
+  --color-primary-light: #4080ff;   /* 悬停态 */
+  --color-primary-lighter: #e8f3ff; /* 浅底选中态 */
+  --color-primary-dark: #0e42d2;    /* 按压态 */
   --color-on-primary: #ffffff;
 
   /* 强调色 */
@@ -29,7 +29,7 @@
   --color-vermilion: #f77234;
   --color-vermilion-lighter: #ffece8;
 
-  /* 成功 / 警告 / 错误 / 信息（Arco 功能色） */
+  /* 成功 / 警告 / 错误 / 信息 */
   --color-success: #00b42a;
   --color-success-light: #e8ffea;
   --color-warning: #ff7d00;
@@ -39,7 +39,7 @@
   --color-info: #165dff;
   --color-info-light: #e8f3ff;
 
-  /* 中性色（Arco gray 调色板，序号越大越深） */
+  /* 中性色（序号越大越深） */
   --color-white: #ffffff;
   --color-gray-50: #f7f8fa;
   --color-gray-100: #f2f3f5;
@@ -130,7 +130,7 @@
   --space-20: 5rem; /* 80px */
   --space-24: 6rem; /* 96px */
 
-  /* ── 圆角（对齐 Arco：控件 2px，容器 4-8px） ─────────────────────────── */
+  /* ── 圆角（控件 2px，容器 4-8px） ─────────────────────────────────── */
   --radius-sm: 2px; /* 输入框、按钮、标签等控件 */
   --radius-control: 2px; /* 控件圆角别名，便于全局覆写引用 */
   --radius-md: 4px; /* 小卡片、标签 */

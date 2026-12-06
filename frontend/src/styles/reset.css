@@ -136,9 +136,9 @@ table {
 }
 
 /* 聚焦可见性 — 无障碍
-   Arco / Naive 组件与原生表单控件自带 focus 态（主色边框），不再叠加 outline，
+   Naive 组件与原生表单控件自带 focus 态（主色边框），不再叠加 outline，
    否则输入框点击会出现多层蓝框。仅对其它可聚焦元素保留键盘焦点环。 */
-:focus-visible:not(input):not(textarea):not(select):not([class^='arco-']):not([class*=' arco-']):not([class^='n-']):not([class*=' n-']) {
+:focus-visible:not(input):not(textarea):not(select):not([class^='n-']):not([class*=' n-']) {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }

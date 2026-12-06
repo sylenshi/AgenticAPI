@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { shallowMount } from '@vue/test-utils'
 
@@ -58,6 +58,47 @@ vi.mock('vue-router', async (importOriginal) => {
   }
 })
 
+function mockMatchMedia(desktop: boolean, reducedMotion = false) {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('prefers-reduced-motion') ? reducedMotion : desktop,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  })
+}
+
+function mountHome() {
+  return shallowMount(Home, {
+    global: {
+      stubs: {
+        LobeIcon: true,
+        LineChart: true,
+        NButton: { template: '<button><slot name="icon" /><slot /></button>' },
+        ChevronDownOutline: true,
+        ChevronForwardOutline: true,
+        SparklesOutline: true,
+      },
+    },
+  })
+}
+
+function setSlideLayout(wrapper: ReturnType<typeof mountHome>, offsets = [0, 800, 1600, 2400, 3200, 4000]) {
+  const container = wrapper.get('.home-page').element as HTMLElement
+  Object.defineProperty(container, 'clientHeight', { configurable: true, value: 800 })
+  Object.defineProperty(container, 'scrollTop', { configurable: true, writable: true, value: 0 })
+  wrapper.findAll('.slide').forEach((slide, index) => {
+    Object.defineProperty(slide.element, 'offsetTop', { configurable: true, value: offsets[index] })
+  })
+  return container
+}
+
 import App from '@/App.vue'
 import Home from '@/views/home/index.vue'
 
@@ -66,13 +107,18 @@ describe('app bootstrap and home smoke', () => {
     Object.values(mocks).forEach((value) => {
       if (typeof value === 'function') value.mockReset()
     })
+    mockMatchMedia(false)
+    vi.mocked(requestAnimationFrame).mockImplementation(() => 1)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('loads global model, site, and user data on app mount', async () => {
     shallowMount(App, {
       global: {
         stubs: {
-          'a-config-provider': { template: '<div><slot /></div>' },
           'n-config-provider': { template: '<div><slot /></div>' },
           AppHeader: true,
           RouterView: { template: '<div data-test="router-view" />' },
@@ -88,17 +134,7 @@ describe('app bootstrap and home smoke', () => {
   })
 
   it('renders the home page and ignores slide keys inside open dialogs', async () => {
-    const wrapper = shallowMount(Home, {
-      global: {
-        stubs: {
-          LobeIcon: true,
-          LineChart: true,
-          NButton: { template: '<button><slot name="icon" /><slot /></button>' },
-          ChevronDownOutline: true,
-          ChevronForwardOutline: true,
-        },
-      },
-    })
+    const wrapper = mountHome()
 
     expect(wrapper.find('.home-page').exists()).toBe(true)
     expect(wrapper.findAll('.mock-model-card')).toHaveLength(8)
@@ -115,5 +151,105 @@ describe('app bootstrap and home smoke', () => {
 
     expect(wrapper.find('.slide-counter').text().replace(/\s/g, '')).toBe('01/06')
     dialog.remove()
+  })
+
+  it('syncs the active slide from the real scroll position', async () => {
+    const wrapper = mountHome()
+    const container = setSlideLayout(wrapper)
+    vi.mocked(requestAnimationFrame).mockImplementation((callback) => {
+      callback(0)
+      return 1
+    })
+
+    container.scrollTop = 1600
+    container.dispatchEvent(new Event('scroll'))
+    await nextTick()
+
+    expect(wrapper.find('.slide-counter').text().replace(/\s/g, '')).toBe('03/06')
+    expect(wrapper.findAll('.slide')[2].classes()).toContain('is-active')
+    expect(wrapper.findAll('.slide-dot')[2].attributes('aria-current')).toBe('true')
+  })
+
+  it('queues navigation during a smooth scroll and releases on scrollend', async () => {
+    mockMatchMedia(true)
+    const wrapper = mountHome()
+    const container = setSlideLayout(wrapper)
+    const scrollTo = vi.mocked(container.scrollTo)
+
+    container.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }))
+    expect(scrollTo).toHaveBeenCalledWith({ top: 800, behavior: 'smooth' })
+
+    await wrapper.findAll('.slide-dot')[2].trigger('click')
+    container.dispatchEvent(new Event('scrollend'))
+
+    expect(scrollTo).toHaveBeenCalledTimes(2)
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 1600, behavior: 'smooth' })
+  })
+
+  it('releases the scroll lock after the fallback timeout', async () => {
+    vi.useFakeTimers()
+    mockMatchMedia(true)
+    const wrapper = mountHome()
+    const container = setSlideLayout(wrapper)
+    const scrollTo = vi.mocked(container.scrollTo)
+
+    container.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }))
+    vi.advanceTimersByTime(1200)
+    await wrapper.findAll('.slide-dot')[2].trigger('click')
+
+    expect(scrollTo).toHaveBeenCalledTimes(2)
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 1600, behavior: 'smooth' })
+  })
+
+  it('does not hijack horizontal wheel scrolling', () => {
+    mockMatchMedia(true)
+    const wrapper = mountHome()
+    const container = setSlideLayout(wrapper)
+    const event = new WheelEvent('wheel', { deltaX: 120, deltaY: 5, bubbles: true, cancelable: true })
+
+    container.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(false)
+    expect(container.scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('uses instant scrolling when reduced motion is requested', () => {
+    mockMatchMedia(true, true)
+    const wrapper = mountHome()
+    const container = setSlideLayout(wrapper)
+
+    container.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }))
+
+    expect(container.scrollTo).toHaveBeenCalledWith({ top: 800, behavior: 'auto' })
+  })
+
+  it('scrolls to the slide offset instead of assuming equal page heights', async () => {
+    mockMatchMedia(true)
+    const wrapper = mountHome()
+    const container = setSlideLayout(wrapper, [0, 800, 1750, 2600, 3450, 4300])
+
+    await wrapper.findAll('.slide-dot')[2].trigger('click')
+
+    expect(container.scrollTo).toHaveBeenCalledWith({ top: 1750, behavior: 'smooth' })
+  })
+
+  it('supports Home and End keyboard navigation', () => {
+    mockMatchMedia(true)
+    const wrapper = mountHome()
+    const container = setSlideLayout(wrapper)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }))
+
+    expect(container.scrollTo).toHaveBeenCalledWith({ top: 4000, behavior: 'smooth' })
+  })
+
+  it('leaves mobile touch scrolling to the browser', () => {
+    const wrapper = mountHome()
+    const container = setSlideLayout(wrapper)
+
+    container.dispatchEvent(new Event('touchstart'))
+    container.dispatchEvent(new Event('touchmove'))
+
+    expect(container.scrollTo).not.toHaveBeenCalled()
   })
 })

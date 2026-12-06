@@ -6,14 +6,14 @@
     <header class="page-head">
       <h2>上游 <span class="highlight">TokenPlan</span> 用量监控</h2>
       <div class="action-bar">
-        <a-button :loading="loading" @click="refreshAllUsage">
-          <template #icon><icon-refresh/></template>
+        <n-button :loading="loading" @click="refreshAllUsage">
+          <template #icon><RefreshOutline/></template>
           全部刷新
-        </a-button>
-        <a-button @click="settingsVisible = true">
-          <template #icon><icon-settings/></template>
+        </n-button>
+        <n-button @click="settingsVisible = true">
+          <template #icon><SettingsOutline/></template>
           设置凭证
-        </a-button>
+        </n-button>
       </div>
     </header>
 
@@ -24,15 +24,15 @@
         <div class="plan-card-head">
           <div class="plan-card-title">
             <span>火山方舟 Agent Plan</span>
-            <a-tag size="small" color="arcoblue">Small订阅 × 2</a-tag>
+            <n-tag size="small" type="info">Small订阅 × 2</n-tag>
           </div>
-          <a-button type="text" size="small" @click="refreshVolUsage">
-            <template #icon><icon-sync/></template>
+          <n-button quaternary size="small" @click="refreshVolUsage">
+            <template #icon><SyncOutline/></template>
             刷新
-          </a-button>
+          </n-button>
         </div>
         <a class="plan-link" href="https://www.volcengine.com/activity/agentplan" target="_blank">
-          官方订阅链接<icon-launch/>
+          官方订阅链接<OpenOutline/>
         </a>
         <div v-if="volUsage.status !== 'ok'" class="error-text">{{ volUsage.status }}</div>
         <template v-else>
@@ -45,15 +45,15 @@
         <div class="plan-card-head">
           <div class="plan-card-title">
             <span>阶跃星辰 Step Plan</span>
-            <a-tag size="small" color="purple">Mini订阅</a-tag>
+            <n-tag size="small" :color="tagViolet">Mini订阅</n-tag>
           </div>
-          <a-button type="text" size="small" @click="refreshStepUsage">
-            <template #icon><icon-sync/></template>
+          <n-button quaternary size="small" @click="refreshStepUsage">
+            <template #icon><SyncOutline/></template>
             刷新
-          </a-button>
+          </n-button>
         </div>
         <a class="plan-link" href="https://platform.stepfun.com/step-plan" target="_blank">
-          官方订阅链接<icon-launch/>
+          官方订阅链接<OpenOutline/>
         </a>
         <div v-if="stepUsage.status !== 'ok'" class="error-text">{{ stepUsage.status }}</div>
         <template v-else>
@@ -66,15 +66,15 @@
         <div class="plan-card-head">
           <div class="plan-card-title">
             <span>智谱Coding Plan</span>
-            <a-tag size="small" color="blue">v2 Lite</a-tag>
+            <n-tag size="small" type="info">v2 Lite</n-tag>
           </div>
-          <a-button type="text" size="small" @click="refreshZai2Usage">
-            <template #icon><icon-sync/></template>
+          <n-button quaternary size="small" @click="refreshZai2Usage">
+            <template #icon><SyncOutline/></template>
             刷新
-          </a-button>
+          </n-button>
         </div>
         <a class="plan-link" href="https://open.bigmodel.cn" target="_blank">
-          官方订阅链接<icon-launch/>
+          官方订阅链接<OpenOutline/>
         </a>
         <div v-if="zai2Usage.status !== 'ok'" class="error-text">{{ zai2Usage.status }}</div>
         <template v-else>
@@ -88,15 +88,15 @@
         <div class="plan-card-head">
           <div class="plan-card-title">
             <span>Gemini</span>
-            <a-tag size="small" color="green">Gemini PRO</a-tag>
+            <n-tag size="small" type="success">Gemini PRO</n-tag>
           </div>
-          <a-button type="text" size="small" :loading="agLoading" @click="refreshAgUsage">
-            <template #icon><icon-sync/></template>
+          <n-button quaternary size="small" :loading="agLoading" @click="refreshAgUsage">
+            <template #icon><SyncOutline/></template>
             刷新
-          </a-button>
+          </n-button>
         </div>
         <a class="plan-link" href="https://antigravity.google" target="_blank">
-          官方订阅链接<icon-launch/>
+          官方订阅链接<OpenOutline/>
         </a>
         <div v-if="agUsage.status !== 'ok'" class="error-text">{{ agUsage.status }}</div>
         <template v-else>
@@ -108,58 +108,101 @@
 
     </div>
 
-    <!-- 设置凭证抽屉（替代原自绘侧边栏） -->
-    <a-drawer v-model:visible="settingsVisible" title="设置凭证" :width="440" unmount-on-close>
-      <a-form :model="settings" layout="vertical">
-        <!-- 火山方舟 -->
-        <div class="settings-section">
-          <h4>火山方舟 BohrClaw</h4>
-          <a-form-item label="brmToken">
-            <a-input-password v-model="settings.brmToken" placeholder="粘贴 brmToken（JWT）" @change="saveSettings"/>
-          </a-form-item>
-          <a-form-item label="实例 ID">
-            <a-input v-model="settings.instanceId" placeholder="粘贴 ArkClaw Seat 实例 ID（如 ci-xxx）" @change="saveSettings"/>
-          </a-form-item>
+    <!-- 设置凭证抽屉（固定头部 / 滚动正文 / 固定底部，与 ModelDetailDrawer 同构） -->
+    <n-drawer
+        v-model:show="settingsVisible"
+        :width="440"
+        display-directive="if"
+        aria-label="设置凭证"
+        :content-style="{ maxWidth: 'calc(100vw - 32px)' }"
+    >
+      <div class="drawer-layout">
+        <header class="drawer-header">
+          <span class="drawer-title">设置凭证</span>
+          <n-button quaternary size="tiny" aria-label="关闭凭证设置" @click="settingsVisible = false">
+            <template #icon><CloseOutline/></template>
+          </n-button>
+        </header>
+
+        <div class="drawer-body">
+          <n-form :model="settings" label-placement="top">
+            <!-- 火山方舟 -->
+            <div class="settings-section">
+              <h4>火山方舟 BohrClaw</h4>
+              <n-form-item label="brmToken">
+                <n-input
+                    v-model:value="settings.brmToken"
+                    type="password"
+                    show-password-on="click"
+                    placeholder="粘贴 brmToken（JWT）"
+                    @update:value="saveSettings"
+                />
+              </n-form-item>
+              <n-form-item label="实例 ID">
+                <n-input
+                    v-model:value="settings.instanceId"
+                    placeholder="粘贴 ArkClaw Seat 实例 ID（如 ci-xxx）"
+                    @update:value="saveSettings"
+                />
+              </n-form-item>
+            </div>
+
+            <n-divider/>
+
+            <!-- 阶跃星辰 -->
+            <div class="settings-section">
+              <h4>阶跃星辰 Step Plan</h4>
+              <n-form-item label="Oasis-Token">
+                <n-input
+                    v-model:value="settings.stepToken"
+                    type="password"
+                    show-password-on="click"
+                    placeholder="浏览器 Cookie 里的 Oasis-Token 值"
+                    @update:value="saveSettings"
+                />
+              </n-form-item>
+              <n-form-item label="Oasis-Webid">
+                <n-input
+                    v-model:value="settings.stepWebid"
+                    placeholder="可不填"
+                    @update:value="saveSettings"
+                />
+              </n-form-item>
+            </div>
+
+            <n-divider/>
+
+            <!-- 智谱 -->
+            <div class="settings-section">
+              <h4>智谱 Coding Plan</h4>
+              <n-form-item label="API Key">
+                <n-input
+                    v-model:value="settings.zaiApiKey"
+                    type="password"
+                    show-password-on="click"
+                    placeholder="粘贴 v2 套餐 API Key（换号后上传即生效，优先于 .env 兜底）"
+                    @update:value="saveSettings"
+                />
+              </n-form-item>
+            </div>
+          </n-form>
         </div>
 
-        <a-divider/>
-
-        <!-- 阶跃星辰 -->
-        <div class="settings-section">
-          <h4>阶跃星辰 Step Plan</h4>
-          <a-form-item label="Oasis-Token">
-            <a-input-password v-model="settings.stepToken" placeholder="浏览器 Cookie 里的 Oasis-Token 值" @change="saveSettings"/>
-          </a-form-item>
-          <a-form-item label="Oasis-Webid">
-            <a-input v-model="settings.stepWebid" placeholder="可不填" @change="saveSettings"/>
-          </a-form-item>
-        </div>
-
-        <a-divider/>
-
-        <!-- 智谱 -->
-        <div class="settings-section">
-          <h4>智谱 Coding Plan</h4>
-          <a-form-item label="API Key">
-            <a-input-password v-model="settings.zaiApiKey" placeholder="粘贴 v2 套餐 API Key（换号后上传即生效，优先于 .env 兜底）" @change="saveSettings"/>
-          </a-form-item>
-        </div>
-      </a-form>
-
-      <template #footer>
-        <div class="drawer-footer">
-          <a-button @click="settingsVisible = false">关闭</a-button>
-          <a-button type="primary" @click="uploadSettings">保存到服务器</a-button>
-        </div>
-      </template>
-    </a-drawer>
+        <footer class="drawer-footer">
+          <n-button @click="settingsVisible = false">关闭</n-button>
+          <n-button type="primary" @click="uploadSettings">保存到服务器</n-button>
+        </footer>
+      </div>
+    </n-drawer>
   </div>
 </template>
 
 <script setup lang="ts">
 import {ref, reactive, onMounted, defineComponent, h} from 'vue'
+import {NButton, NDivider, NDrawer, NForm, NFormItem, NInput, NProgress, NTag} from 'naive-ui'
+import {CloseOutline, OpenOutline, RefreshOutline, SettingsOutline, SyncOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
-import {Progress} from '@arco-design/web-vue'
+import {errToast} from '@/utils/feedback'
 import {getOperations, uploadOperations} from '@/api/operations'
 import {getErrorMessage} from '@/api/request'
 import {cssVar} from '@/utils/colors'
@@ -179,6 +222,13 @@ interface planWindow {
   resetAt?: string | null
 }
 
+// Naive 无紫色系预设标签，阶跃卡沿用设计令牌做自定义配色
+const tagViolet = {
+  color: 'var(--color-violet-lighter)',
+  textColor: 'var(--color-violet)',
+  borderColor: 'var(--color-violet-lighter)',
+}
+
 /** 单个时间窗的用量进度条：统一按百分比展示（保留 1 位小数），无限额时显示提示文字 */
 const planWindowRow = defineComponent({
   props: {
@@ -192,7 +242,8 @@ const planWindowRow = defineComponent({
       }
       // v2 套餐后端给 百分比/100，其余给绝对值，used/quota 比值公式对两者通用
       const percentText = ((props.window.used / props.window.quota) * 100).toFixed(1)
-      const percent = Math.min(1, (props.window.used / props.window.quota) * 1)
+      // NProgress 以 0-100 表示水位（Arco 是 0-1），超出按满格截断
+      const percent = Math.min(100, (props.window.used / props.window.quota) * 100)
       return h('div', {class: 'plan-row'}, [
         h('div', {class: 'plan-row-head'}, [
           // 左侧：窗口标签 + 重置时间（上游给了才显示）；右侧：用量百分比统一对齐
@@ -204,13 +255,12 @@ const planWindowRow = defineComponent({
           ]),
           h('span', {class: 'plan-row-value'}, `已用 ${percentText}%`),
         ]),
-        h(Progress, {
-          size: 'small' as const,
-          showText: false,
-          percent,
-          // 用量超过 80% 转橙色、95% 转红色预警（Progress 的 color 直接写到 SVG stroke 属性，
-          // 不接受 var()，所以经 cssVar() 取设计令牌的实值）
-          color: percent >= 0.95 ? cssVar('--color-error') : percent >= 0.8 ? cssVar('--color-warning') : undefined,
+        h(NProgress, {
+          percentage: percent,
+          showIndicator: false,
+          // 用量超过 80% 转橙色、95% 转红色预警（color 经 cssVar() 取设计令牌实值，
+          // 与"已用 x%"阈值语义保持一致）
+          color: percent >= 95 ? cssVar('--color-error') : percent >= 80 ? cssVar('--color-warning') : undefined,
         }),
       ])
     }
@@ -345,7 +395,7 @@ const uploadSettings = () => {
     Message.success('设置已上传')
   }).catch(err => {
     console.error(err)
-    Message.error(getErrorMessage(err, '设置上传失败'))
+    errToast(err, '设置上传失败')
   })
 }
 
@@ -506,7 +556,7 @@ const refreshAllUsage = () => {
     }
   }).catch(err => {
     console.error(err)
-    Message.error(getErrorMessage(err, '数据刷新失败'))
+    errToast(err, '数据刷新失败')
   }).finally(() => {
     loading.value = false
   })
@@ -662,18 +712,51 @@ onMounted(() => {
   color: var(--color-text-muted);
 }
 
-/* 凭证设置抽屉 */
-.settings-section h4 {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-sm);
+/* 凭证设置抽屉：固定头部 / 滚动正文 / 固定底部（与 ModelDetailDrawer 同构） */
+.drawer-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.drawer-title {
+  font-size: 16px;
   font-weight: var(--font-semibold);
-  color: var(--color-text-secondary);
+  color: var(--color-text);
+}
+
+.drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px;
 }
 
 .drawer-footer {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
+  flex-shrink: 0;
+  padding: 16px 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.settings-section h4 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-secondary);
 }
 
 .error-text {

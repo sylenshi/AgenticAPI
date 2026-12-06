@@ -276,7 +276,7 @@ async function handleProbe() {
   color: var(--color-error);
 }
 
-/* "更多详情"尾部右向箭头（原 Arco icon-right 的等价排布） */
+/* "更多详情"尾部右向箭头 */
 .detail-arrow {
   display: inline-flex;
   align-items: center;

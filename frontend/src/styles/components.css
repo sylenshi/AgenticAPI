@@ -21,7 +21,7 @@
   white-space: nowrap;
   text-decoration: none;
   transition: all var(--transition-fast);
-  /* 与 Arco medium 按钮同高 */
+  /* 与 medium 按钮同高 */
   min-height: 32px;
 }
 

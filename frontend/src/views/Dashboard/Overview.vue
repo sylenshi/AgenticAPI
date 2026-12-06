@@ -20,8 +20,8 @@
         <div class="stat-label">用户分组</div>
         <div class="stat-value group-value">
           {{ info?.userGroup || '-' }}
-          <a-tag v-if="info?.isAdmin" color="arcoblue" size="small">管理员</a-tag>
-          <a-tag v-else-if="info?.isGuest" color="gray" size="small">访客</a-tag>
+          <n-tag v-if="info?.isAdmin" type="info" size="small">管理员</n-tag>
+          <n-tag v-else-if="info?.isGuest" size="small">访客</n-tag>
         </div>
       </div>
     </div>
@@ -29,31 +29,31 @@
     <!-- 基本信息卡片 -->
     <section class="page-card">
       <h3 class="card-title">基本信息</h3>
-      <a-descriptions :column="2" bordered size="medium">
-        <a-descriptions-item label="用户名">
+      <n-descriptions :column="2" bordered size="medium" label-placement="left">
+        <n-descriptions-item label="用户名">
           {{ info?.username }}{{ info?.isGuest ? '（访客）' : '' }}
-        </a-descriptions-item>
-        <a-descriptions-item label="分组">{{ info?.userGroup }}</a-descriptions-item>
-        <a-descriptions-item label="注册时间">{{ formatTime(info?.createTime) }}</a-descriptions-item>
-        <a-descriptions-item label="最后登录">{{ formatTime(info?.lastLoginTime) }}</a-descriptions-item>
-      </a-descriptions>
+        </n-descriptions-item>
+        <n-descriptions-item label="分组">{{ info?.userGroup }}</n-descriptions-item>
+        <n-descriptions-item label="注册时间">{{ formatTime(info?.createTime) }}</n-descriptions-item>
+        <n-descriptions-item label="最后登录">{{ formatTime(info?.lastLoginTime) }}</n-descriptions-item>
+      </n-descriptions>
 
       <!-- 资料修改 -->
-      <a-divider/>
+      <n-divider/>
       <h3 class="card-title">修改资料</h3>
-      <a-form :model="profileForm" layout="vertical" class="profile-form">
+      <n-form :model="profileForm" label-placement="top" class="profile-form">
         <div class="profile-form-row">
-          <a-form-item label="昵称" class="profile-form-item">
-            <a-input v-model="profileForm.nickname" placeholder="设置一个昵称" :max-length="50" allow-clear/>
-          </a-form-item>
-          <a-form-item label="手机号" class="profile-form-item">
-            <a-input v-model="profileForm.phone" placeholder="选填" :max-length="20" allow-clear/>
-          </a-form-item>
+          <n-form-item label="昵称" class="profile-form-item">
+            <n-input v-model:value="profileForm.nickname" placeholder="设置一个昵称" :maxlength="50" clearable/>
+          </n-form-item>
+          <n-form-item label="手机号" class="profile-form-item">
+            <n-input v-model:value="profileForm.phone" placeholder="选填" :maxlength="20" clearable/>
+          </n-form-item>
         </div>
-        <a-button type="primary" :loading="saving" @click="handleSaveProfile">
+        <n-button type="primary" :loading="saving" @click="handleSaveProfile">
           {{ saving ? '保存中…' : '保存资料' }}
-        </a-button>
-      </a-form>
+        </n-button>
+      </n-form>
     </section>
 
     <!-- 余额充值入口：跳转兑换码页面（兑换的唯一入口） -->
@@ -62,16 +62,18 @@
       <p class="redeem-tip">
         余额用于调用中转接口时按量计费（输入/缓存/输出 token 分别计价，详见模型广场各模型定价）。
       </p>
-      <a-button type="primary" @click="goRedeem">
-        <template #icon><icon-gift/></template>
+      <n-button type="primary" @click="goRedeem">
+        <template #icon><GiftOutline/></template>
         去兑换
-      </a-button>
+      </n-button>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
 import {computed, onMounted, reactive, ref} from 'vue'
+import {NButton, NDescriptions, NDescriptionsItem, NDivider, NForm, NFormItem, NInput, NTag} from 'naive-ui'
+import {GiftOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import {useRouter} from 'vue-router'
 import {useUserStore} from '@/stores/user'
