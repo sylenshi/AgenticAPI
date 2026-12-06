@@ -93,9 +93,9 @@ describe('app bootstrap and home smoke', () => {
         stubs: {
           LobeIcon: true,
           LineChart: true,
-          'a-button': { template: '<button><slot /></button>' },
-          'icon-down': true,
-          'icon-right': true,
+          NButton: { template: '<button><slot name="icon" /><slot /></button>' },
+          ChevronDownOutline: true,
+          ChevronForwardOutline: true,
         },
       },
     })
@@ -105,7 +105,7 @@ describe('app bootstrap and home smoke', () => {
     expect(wrapper.text()).toContain('新一代智能 API 中转站')
 
     const dialog = document.createElement('div')
-    dialog.className = 'arco-modal'
+    dialog.className = 'n-modal'
     const closeButton = document.createElement('button')
     dialog.appendChild(closeButton)
     document.body.appendChild(dialog)

@@ -6,11 +6,11 @@ export function splitLabel(label: string | null | undefined): string[] {
     return (label || '').split(/[,，]/).map(s => s.trim()).filter(Boolean)
 }
 
-/** 分组标签配色：免费绿色、VIP 橙红，其余主色 */
-export function groupTagColor(group: string): string {
-    if (group === 'free') return 'green'
-    if (group === 'vip') return 'orangered'
-    return 'arcoblue'
+/** 分组标签 Naive NTag 类型：免费成功绿、VIP 警告橙，其余信息蓝 */
+export function groupTagColor(group: string): 'success' | 'warning' | 'info' {
+    if (group === 'free') return 'success'
+    if (group === 'vip') return 'warning'
+    return 'info'
 }
 
 /** 分组标签文案：free / vip 显示业务语义，其他分组显示原始名称 */

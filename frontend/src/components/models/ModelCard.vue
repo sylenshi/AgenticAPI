@@ -14,33 +14,39 @@
           <span v-if="model.isPin" class="pin-mark">置顶</span>
         </div>
         <div class="model-tags">
-          <a-tag :color="groupTagColor(model.modelGroup)" size="small">
+          <n-tag :type="groupTagColor(model.modelGroup)" size="small">
             {{ groupTagName(model.modelGroup) }}
-          </a-tag>
-          <a-tag v-for="tag in splitLabel(model.label).slice(0, 2)" :key="tag" size="small">
+          </n-tag>
+          <n-tag v-for="tag in splitLabel(model.label).slice(0, 2)" :key="tag" size="small">
             {{ tag }}
-          </a-tag>
-          <a-tag v-if="splitLabel(model.label).length > 2" size="small">
+          </n-tag>
+          <n-tag v-if="splitLabel(model.label).length > 2" size="small">
             +{{ splitLabel(model.label).length - 2 }}
-          </a-tag>
+          </n-tag>
         </div>
       </div>
 
       <div class="model-actions">
-        <a-tooltip v-if="probeVisible" :content="probeTooltip" position="top">
-          <a-button type="text" size="mini" :loading="testing" :class="probeIconClass" @click="handleProbe">
-            <template #icon>
-              <icon-thunderbolt/>
-            </template>
-          </a-button>
-        </a-tooltip>
-        <a-tooltip content="复制模型名" position="top">
-          <a-button type="text" size="mini" @click="copyText(model.name, '模型名称已复制')">
-            <template #icon>
-              <icon-copy/>
-            </template>
-          </a-button>
-        </a-tooltip>
+        <n-tooltip v-if="probeVisible" placement="top">
+          <template #trigger>
+            <n-button quaternary size="tiny" :loading="testing" :class="probeIconClass" @click="handleProbe">
+              <template #icon>
+                <FlashOutline/>
+              </template>
+            </n-button>
+          </template>
+          {{ probeTooltip }}
+        </n-tooltip>
+        <n-tooltip placement="top">
+          <template #trigger>
+            <n-button quaternary size="tiny" @click="copyText(model.name, '模型名称已复制')">
+              <template #icon>
+                <CopyOutline/>
+              </template>
+            </n-button>
+          </template>
+          复制模型名
+        </n-tooltip>
       </div>
     </div>
 
@@ -70,18 +76,18 @@
         <span v-if="model.supportVision" class="model-feature"><i class="feature-dot"/>视觉</span>
         <span v-if="!model.status" class="model-feature model-feature-off"><i class="feature-dot"/>停用</span>
       </div>
-      <a-button type="text" size="mini" @click="emit('detail', model)">
+      <n-button quaternary size="tiny" @click="emit('detail', model)">
         更多详情
-        <template #icon>
-          <icon-right/>
-        </template>
-      </a-button>
+        <span class="detail-arrow"><ChevronForwardOutline/></span>
+      </n-button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import {computed, ref} from 'vue'
+import {NButton, NTag, NTooltip} from 'naive-ui'
+import {ChevronForwardOutline, CopyOutline, FlashOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import LobeIcon from '@/components/common/LobeIcon.vue'
 import {testModel} from '@/api/models'
@@ -268,6 +274,13 @@ async function handleProbe() {
 
 .model-actions .probe-fail {
   color: var(--color-error);
+}
+
+/* "更多详情"尾部右向箭头（原 Arco icon-right 的等价排布） */
+.detail-arrow {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
 }
 
 /* 价格区：浅灰信息面板，让三档价格形成稳定数据列 */

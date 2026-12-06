@@ -38,10 +38,10 @@
               <span class="models-count models-count-free">{{ freeModelNumber }}</span> 个免费模型
             </p>
           </div>
-          <a-button v-if="userStore.isAdmin" type="primary" @click="addModelDrawerVisible = true">
-            <template #icon><icon-plus/></template>
+          <n-button v-if="userStore.isAdmin" type="primary" @click="addModelDrawerVisible = true">
+            <template #icon><AddOutline/></template>
             添加模型
-          </a-button>
+          </n-button>
         </div>
       </header>
 
@@ -53,21 +53,21 @@
           <span v-if="sortField !== 'name' || sortOrder !== 'asc'" class="toolbar-sort">{{ sortSummary }}</span>
         </div>
         <div v-if="activeFilterChips.length" class="active-chips">
-          <a-tag v-for="chip in activeFilterChips" :key="chip.key" size="small" closable
+          <n-tag v-for="chip in activeFilterChips" :key="chip.key" class="filter-chip" size="small" closable
                  :title="`清除「${chip.label}」`" @close="chip.clear()">
             {{ chip.label }}
-          </a-tag>
-          <a-button v-if="activeFilterCount > 1" class="clear-all-filters" type="text" size="mini" @click="clearAllFilters">
+          </n-tag>
+          <n-button v-if="activeFilterCount > 1" class="clear-all-filters" quaternary size="tiny" @click="clearAllFilters">
             清除全部
-          </a-button>
+          </n-button>
         </div>
-        <a-button id="filter-entry" class="filter-entry" type="outline" size="small"
+        <n-button id="filter-entry" class="filter-entry" secondary size="small"
                   :aria-expanded="!filterCollapsed" aria-controls="model-filter-aside"
                   @click="toggleFilters">
-          <template #icon><icon-filter/></template>
+          <template #icon><FilterOutline/></template>
           {{ filterCollapsed ? '展开筛选' : '筛选条件' }}
           <span v-if="activeFilterCount" class="filter-entry-count">{{ activeFilterCount }}</span>
-        </a-button>
+        </n-button>
       </div>
 
       <!-- 【页面主体】模型卡片网格 -->
@@ -82,21 +82,24 @@
 
       <!-- 【翻页器】过滤结果分页展示 -->
       <div v-if="filteredModelNumber > 0" class="models-pagination">
-        <a-pagination
-            :total="filteredModelNumber"
-            v-model:current="pageInfo.currentPageNum"
+        <n-pagination
+            :item-count="filteredModelNumber"
+            v-model:page="pageInfo.currentPageNum"
             v-model:page-size="pageInfo.currentPageSize"
-            :page-size-options="[12, 16, 20, 24]"
-            show-total
-            show-page-size
+            :page-sizes="[12, 16, 20, 24]"
+            show-size-picker
         />
       </div>
-      <a-empty v-else class="models-empty" description="没有匹配的模型"/>
+      <n-empty v-else class="models-empty" description="没有匹配的模型">
+        <template #extra>
+          <n-button v-if="activeFilterCount" size="small" @click="clearAllFilters">清除筛选</n-button>
+        </template>
+      </n-empty>
 
 
       <!-- 模型详情侧边栏：详情 / 示例 / 配置（保存与删除事件由本页面处理） -->
       <ModelDetailDrawer
-          v-model:visible="configDrawerVisible"
+          v-model:show="configDrawerVisible"
           :model="currentModel"
           :channel-name-list="channelNameList"
           @save="handleSaveConfig"
@@ -105,7 +108,7 @@
 
       <!-- 添加模型侧边栏 -->
       <ModelAddDrawer
-          v-model:visible="addModelDrawerVisible"
+          v-model:show="addModelDrawerVisible"
           :channel-name-list="channelNameList"
           @add="handleAddModel"
       />
@@ -116,6 +119,8 @@
 <script setup lang="ts">
 
 import {reactive, ref, computed, watch, nextTick, onMounted, onBeforeUnmount} from 'vue'
+import {NButton, NEmpty, NPagination, NTag} from 'naive-ui'
+import {AddOutline, FilterOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import {addModel, updateModel, deleteModel} from '@/api/models'
 import {getErrorMessage} from '@/api/request'
@@ -552,7 +557,7 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-.active-chips :deep(.arco-tag) {
+.active-chips :deep(.filter-chip) {
   max-width: 180px;
   margin-right: 0;
 }
@@ -571,7 +576,7 @@ onBeforeUnmount(() => {
   margin-left: auto;
 }
 
-.filter-entry :deep(.arco-btn-icon) {
+.filter-entry :deep(svg) {
   color: inherit;
 }
 

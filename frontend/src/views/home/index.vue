@@ -64,13 +64,13 @@
         <h1 class="hero-title">由 Agent 自主运营维护的<br/><span class="hero-title-key">新一代智能 API 中转站</span>
         </h1>
         <div class="hero-actions">
-          <a-button type="primary" @click="goToModelsPage">查看模型广场</a-button>
-          <a-button @click="handleStart">立即开始使用</a-button>
+          <n-button type="primary" class="home-action hero-primary" @click="goToModelsPage">查看模型广场</n-button>
+          <n-button class="home-action" @click="handleStart">立即开始使用</n-button>
         </div>
 
       </div>
       <div class="scroll-hint" @click="scrollToPage(1)">
-        <icon-down/>
+        <ChevronDownOutline/>
       </div>
     </section>
 
@@ -82,12 +82,12 @@
           <h2 class="slide-title">海量模型，低价调用</h2>
           <p class="slide-desc">多款免费模型开箱即用，配套精细化用量监控。三段式定价（输入 / 缓存 /
             输出），有效控制调用开销。</p>
-          <a-button type="primary" @click="goToModelsPage">
+          <n-button type="primary" class="home-action" @click="goToModelsPage">
             进入模型广场
             <template #icon>
-              <icon-right/>
+              <ChevronForwardOutline/>
             </template>
-          </a-button>
+          </n-button>
         </div>
         <div class="slide-visual">
           <div class="mock-card-grid">
@@ -118,12 +118,12 @@
           <p class="slide-eyebrow eyebrow-violet">02 · 模型工坊</p>
           <h2 class="slide-title">先试效果，再上生产</h2>
           <p class="slide-desc">流式输出与思维链实时预览，参数灵活可调，所选模型即线上真实调用通道。</p>
-          <a-button type="primary" @click="goToStudioPage">
+          <n-button type="primary" class="home-action" @click="goToStudioPage">
             打开模型工坊
             <template #icon>
-              <icon-right/>
+              <ChevronForwardOutline/>
             </template>
-          </a-button>
+          </n-button>
         </div>
         <div class="slide-visual">
           <div class="mock-chat">
@@ -132,7 +132,7 @@
               <!-- 思维链折叠块：对齐工坊页面 .reasoning-block 的橙色配色 -->
               <div class="mock-reasoning">
                 <div class="mock-reasoning-header">
-                  <icon-right class="mock-reasoning-arrow"/>
+                  <ChevronForwardOutline class="mock-reasoning-arrow"/>
                   <span>🧠 思考中 ...</span>
                 </div>
                 <div class="mock-reasoning-text">
@@ -167,12 +167,12 @@
             对话数据、调用日志与用量看板三视图联动，
             时间范围与粒度自由组合，费用与耗时一目了然。
           </p>
-          <a-button type="primary" @click="goToMonitorPage">
+          <n-button type="primary" class="home-action" @click="goToMonitorPage">
             进入监控面板
             <template #icon>
-              <icon-right/>
+              <ChevronForwardOutline/>
             </template>
-          </a-button>
+          </n-button>
         </div>
         <div class="slide-visual">
           <!-- 4 张统计卡片（2×2）：单卡样式复用监控页全局 .stat-card 配色 -->
@@ -210,12 +210,12 @@
           <p class="slide-eyebrow eyebrow-orange">04 · 控制台</p>
           <h2 class="slide-title">多组凭证，统一管控</h2>
           <p class="slide-desc">API密钥创建、吊销与余额数据集中汇总，多凭证统一维护，权限与资产状态一目了然。</p>
-          <a-button type="primary" @click="goToDashboardPage">
+          <n-button type="primary" class="home-action" @click="goToDashboardPage">
             进入控制台
             <template #icon>
-              <icon-right/>
+              <ChevronForwardOutline/>
             </template>
-          </a-button>
+          </n-button>
         </div>
         <div class="slide-visual">
           <div class="mock-panel">
@@ -272,8 +272,8 @@
             原生兼容 OpenAI SDK，仅替换 base_url 即可快速对接，控制台生成密钥，模型广场自由选择。
           </p>
           <div class="hero-actions">
-            <a-button type="primary" @click="goToDocsPage">查看开发文档</a-button>
-            <a-button ghost @click="handleStart">免费注册</a-button>
+            <n-button type="primary" class="home-action hero-primary" @click="goToDocsPage">查看开发文档</n-button>
+            <n-button class="home-action" ghost @click="handleStart">免费注册</n-button>
           </div>
         </div>
         <div class="slide-visual">
@@ -323,6 +323,8 @@ resp = client.chat.completions.create(
 <script setup lang="ts">
 import {ref, computed, onMounted, onUnmounted} from 'vue'
 import {useRouter} from 'vue-router'
+import {NButton} from 'naive-ui'
+import {ChevronDownOutline, ChevronForwardOutline} from '@vicons/ionicons5'
 import {useModelListStore} from '@/stores/modelList'
 import {useUserStore} from '@/stores/user'
 import LobeIcon from '@/components/common/LobeIcon.vue'
@@ -543,7 +545,7 @@ onUnmounted(() => {
   font-variant-numeric: normal;
 }
 
-/* 首页共享类与 Arco 组件保留改版前观感 */
+/* 首页共享类与 Naive 按钮保留改版前观感 */
 .home-page .stat-card {
   box-shadow: none;
 }
@@ -559,7 +561,7 @@ onUnmounted(() => {
   letter-spacing: normal;
 }
 
-.home-page :deep(.arco-btn) {
+.home-page :deep(.home-action) {
   font-weight: var(--font-normal);
   letter-spacing: normal;
   box-shadow: none;
@@ -757,7 +759,7 @@ onUnmounted(() => {
 }
 
 /* 主按钮：品牌色外发光（借鉴 Nexus CTA） */
-.hero-actions :deep(.arco-btn-primary) {
+.home-page :deep(.home-action.hero-primary) {
   box-shadow: 0 6px 22px rgba(22, 93, 255, 0.35);
 }
 

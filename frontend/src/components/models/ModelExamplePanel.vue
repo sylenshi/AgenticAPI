@@ -1,5 +1,5 @@
 <!-- 模型示例面板：接入信息卡片（Base URL / API Key / 模型名称，供第三方 AI 工具接入）+ curl/Python 调用示例 -->
-<!-- 随抽屉 unmount-on-close 每次打开重新挂载：密钥拉取与语言选择自然回到初始态 -->
+<!-- 随抽屉 display-directive="if" 每次打开重新挂载：密钥拉取与语言选择自然回到初始态 -->
 
 <template>
   <div class="model-example-panel">
@@ -13,52 +13,52 @@
       <div class="access-row">
         <span class="access-label">Base URL</span>
         <span class="access-value" :title="relayBaseUrl">{{ relayBaseUrl }}</span>
-        <a-button class="access-copy" type="text" size="mini"
+        <n-button class="access-copy" quaternary size="tiny"
                   @click="copyText(relayBaseUrl, 'Base URL 已复制')">
           <template #icon>
-            <icon-copy/>
+            <CopyOutline/>
           </template>
-        </a-button>
+        </n-button>
       </div>
       <div class="access-row">
         <span class="access-label">API Key</span>
         <span class="access-value" :class="{'is-placeholder': !userApiKey}" :title="displayApiKey">
           {{ displayApiKey }}
         </span>
-        <a-button class="access-copy" type="text" size="mini" :disabled="!userApiKey"
+        <n-button class="access-copy" quaternary size="tiny" :disabled="!userApiKey"
                   @click="copyText(userApiKey, 'API Key 已复制')">
           <template #icon>
-            <icon-copy/>
+            <CopyOutline/>
           </template>
-        </a-button>
+        </n-button>
       </div>
       <div class="access-row">
         <span class="access-label">模型名称</span>
         <span class="access-value" :title="model?.name">{{ model?.name }}</span>
-        <a-button class="access-copy" type="text" size="mini"
+        <n-button class="access-copy" quaternary size="tiny"
                   @click="copyText(model?.name || '', '模型名称已复制')">
           <template #icon>
-            <icon-copy/>
+            <CopyOutline/>
           </template>
-        </a-button>
+        </n-button>
       </div>
     </div>
     <p class="access-hint">{{ apiKeyHint }}</p>
 
     <!-- 调用示例：curl / Python 切换，请求体 JSON 格式化缩进 -->
-    <a-radio-group v-model="exampleLang" type="button" size="small" class="example-lang">
-      <a-radio value="curl">curl</a-radio>
-      <a-radio value="python">Python</a-radio>
-    </a-radio-group>
+    <n-radio-group v-model:value="exampleLang" size="small" class="example-lang">
+      <n-radio-button value="curl">curl</n-radio-button>
+      <n-radio-button value="python">Python</n-radio-button>
+    </n-radio-group>
     <pre class="example-code">{{ exampleCode }}</pre>
 
     <div class="example-actions">
-      <a-button size="small" @click="copyExampleCode">
+      <n-button size="small" @click="copyExampleCode">
         <template #icon>
-          <icon-copy/>
+          <CopyOutline/>
         </template>
         复制示例
-      </a-button>
+      </n-button>
     </div>
     <!-- 模型连通性拨测已移到模型广场卡片右上角的闪电按钮（原"测试连接"入口） -->
   </div>
@@ -66,6 +66,8 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue'
+import {NButton, NRadioButton, NRadioGroup} from 'naive-ui'
+import {CopyOutline} from '@vicons/ionicons5'
 import {getKeys} from '@/api/keys'
 import {useSiteStore} from '@/stores/site'
 import {useUserStore} from '@/stores/user'

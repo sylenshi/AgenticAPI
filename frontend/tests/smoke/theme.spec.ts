@@ -52,6 +52,11 @@ describe('Naive UI theme baseline', () => {
     expect(themeOverrides.Tooltip).toMatchObject({ color: '#1d2129' })
     expect(themeOverrides.Switch).toMatchObject({ railColorActive: '#165dff' })
     expect(themeOverrides.Divider).toMatchObject({ color: '#e5e6eb' })
+    expect(themeOverrides.Radio).toMatchObject({
+      buttonHeightSmall: '28px',
+      buttonBorderRadius: '2px',
+      buttonColorActive: '#165dff',
+    })
   })
 
   it('shares locale and theme configuration with the discrete API', () => {

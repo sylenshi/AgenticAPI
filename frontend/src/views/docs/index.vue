@@ -12,15 +12,19 @@
           <div class="nav-group-title">{{ group.title }}</div>
           <ul>
             <li v-for="doc in group.docs" :key="doc.path">
-              <a
+              <!-- 原无 href 的 <a> 改为原生 button：可键盘聚焦、回车/空格触发；当前文档标 aria-current=page -->
+              <button
+                  type="button"
+                  class="nav-link"
                   :class="{ active: activePath === doc.path }"
+                  :aria-current="activePath === doc.path ? 'page' : undefined"
                   @click="loadDoc(doc.path)"
               >
-          <span class="nav-icon">
+          <span class="nav-icon" aria-hidden="true">
             <!-- 保持原来的两段 svg 不变 -->
           </span>
                 <span class="nav-text">{{ doc.title }}</span>
-              </a>
+              </button>
             </li>
           </ul>
         </div>
@@ -31,20 +35,15 @@
     <main class="docs-content">
       <div class="content-wrapper">
         <div v-if="loading" class="loading-state">
-          <div class="spinner"></div>
+          <n-spin size="medium" />
           <p class="loading-text">加载中...</p>
         </div>
         <div v-else-if="!renderedContent" class="empty-state">
-          <svg class="empty-icon" xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24"
-               fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-            <polyline points="14 2 14 8 20 8"/>
-            <line x1="16" y1="13" x2="8" y2="13"/>
-            <line x1="16" y1="17" x2="8" y2="17"/>
-            <polyline points="10 9 9 9 8 9"/>
-          </svg>
-          <h3 class="empty-title">选择一篇文档开始阅读</h3>
-          <p class="empty-description">从左侧目录中选择一篇文档查看内容</p>
+          <!-- n-empty 的描述内容走默认插槽（$slots.default），原空态标题/说明样式类原样保留 -->
+          <n-empty size="large">
+            <h3 class="empty-title">选择一篇文档开始阅读</h3>
+            <p class="empty-description">从左侧目录中选择一篇文档查看内容</p>
+          </n-empty>
         </div>
         <div v-else class="prose" v-html="renderedContent"></div>
       </div>
@@ -59,7 +58,12 @@
         <ul v-if="tocList.length">
           <li v-for="item in tocList" :key="item.id"
               :class="['toc-level-' + item.level, { active: activeHeading === item.id }]">
-            <a @click="scrollToHeading(item.id)">{{ item.text }}</a>
+            <!-- 原无 href 的 <a> 改为原生 button：可键盘聚焦；当前章节标 aria-current=location -->
+            <button
+                type="button"
+                :aria-current="activeHeading === item.id ? 'location' : undefined"
+                @click="scrollToHeading(item.id)"
+            >{{ item.text }}</button>
           </li>
         </ul>
         <p v-else class="toc-empty">本文档无目录</p>
@@ -71,6 +75,7 @@
 
 <script setup lang="ts">
 import MarkdownIt from 'markdown-it'
+import {NEmpty, NSpin} from 'naive-ui'
 import {ref, onMounted, onBeforeUnmount, nextTick} from 'vue'
 
 const md = new MarkdownIt()
@@ -271,31 +276,43 @@ onMounted(() => {
   margin: 0;
 }
 
-.sidebar-nav a {
+/* 原 <a> 改为原生 button（可键盘聚焦），这里重置浏览器默认外观并保留原有视觉 */
+.sidebar-nav button {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  /* button 默认收缩到内容宽，补上原 <a> 块级撑满的宽度（减去左右 margin） */
+  width: calc(100% - var(--space-3) * 2);
   margin: 2px var(--space-3);
   padding: var(--space-2) var(--space-3);
+  font-family: inherit;
   font-size: var(--text-sm);
   font-weight: var(--font-normal);
   color: var(--color-text-secondary);
   cursor: pointer;
   transition: all var(--transition-fast);
   border-radius: var(--radius-md);
-  border-left: none;
+  border: none;
+  background: none;
+  text-align: left;
 }
 
-.sidebar-nav a:hover {
+.sidebar-nav button:hover {
   background-color: var(--color-gray-100);
   color: var(--color-text);
 }
 
-.sidebar-nav a.active {
+.sidebar-nav button.active {
   background-color: var(--color-primary-lighter);
   color: var(--color-primary);
   font-weight: var(--font-medium);
   box-shadow: none;
+}
+
+.sidebar-nav button:focus-visible,
+.toc-nav li button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .nav-icon {
@@ -360,11 +377,6 @@ onMounted(() => {
   justify-content: center;
   padding: var(--space-20) 0;
   text-align: center;
-}
-
-.empty-icon {
-  color: var(--color-text-muted);
-  margin-bottom: var(--space-6);
 }
 
 .empty-title {
@@ -656,12 +668,19 @@ onMounted(() => {
   margin: 0;
 }
 
-.toc-nav li a {
+/* 原 <a> 改为原生 button（可键盘聚焦），重置默认外观并保留原有视觉 */
+.toc-nav li button {
   display: block;
+  width: 100%;
   padding: var(--space-1) var(--space-2);
+  font-family: inherit;
+  font-weight: inherit;
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
   cursor: pointer;
+  border: none;
+  background: none;
+  text-align: left;
   border-left: 2px solid transparent;
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   transition: all var(--transition-fast);
@@ -669,28 +688,28 @@ onMounted(() => {
 }
 
 /* 层级区分：缩进 + 字重 + 颜色深浅。
-   选择器写成 .toc-nav li.toc-level-N a 是为了抬高特异性，
+   选择器写成 .toc-nav li.toc-level-N button 是为了抬高特异性，
    否则上面 padding 简写（含 padding-left）特异性更高会盖掉这里的 padding-left */
-.toc-nav li.toc-level-1 a {
+.toc-nav li.toc-level-1 button {
   font-weight: var(--font-semibold);
   color: var(--color-text);
 }
 
-.toc-nav li.toc-level-2 a {
+.toc-nav li.toc-level-2 button {
   padding-left: var(--space-5);
 }
 
-.toc-nav li.toc-level-3 a {
+.toc-nav li.toc-level-3 button {
   padding-left: var(--space-8);
   color: var(--color-text-muted);
 }
 
-.toc-nav li a:hover {
+.toc-nav li button:hover {
   color: var(--color-text);
   background-color: var(--color-gray-100);
 }
 
-.toc-nav li.active a {
+.toc-nav li.active button {
   color: var(--color-primary);
   border-left-color: var(--color-primary);
   font-weight: var(--font-medium);
