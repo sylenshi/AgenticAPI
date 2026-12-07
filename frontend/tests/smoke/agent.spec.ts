@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, nextTick } from 'vue'
+import type { VNode } from 'vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
+import { NIcon } from 'naive-ui'
+import { DownloadOutline, TrashOutline } from '@vicons/ionicons5'
 import type { agentConfirmState, agentSession, modelInfoSchema } from '@/types'
 
 const mocks = vi.hoisted(() => ({
@@ -190,6 +193,19 @@ describe('AgentChat (Naive UI)', () => {
       { label: '部分审批', value: 'confirm_critical' },
       { label: '完全权限', value: 'full' },
     ])
+  })
+
+  it('renders session menu icons through NIcon at a consistent size', async () => {
+    const wrapper = shallowMount(AgentChat, { global: { stubs: globalStubs } })
+    await flushPromises()
+
+    const options = wrapper.getComponent(NDropdownStub).props('options') as Array<{ icon: () => VNode }>
+    const [exportIcon, deleteIcon] = options.map((option) => option.icon())
+
+    expect(exportIcon.type).toBe(NIcon)
+    expect(exportIcon.props).toMatchObject({ size: 16, component: DownloadOutline })
+    expect(deleteIcon.type).toBe(NIcon)
+    expect(deleteIcon.props).toMatchObject({ size: 16, component: TrashOutline })
   })
 
   it('patches model and approval mode through the existing store actions', async () => {

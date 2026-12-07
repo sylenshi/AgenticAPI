@@ -56,7 +56,7 @@ async def web_search(query: str, timeout: int = 20,
         "params": {"name": "web_search", "arguments": {"query": query.strip()}},
     }
     try:
-        async with httpx.AsyncClient(timeout=timeout) as client:
+        async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
             resp = await client.post(
                 SEARCH_MCP_URL,
                 json=rpc,
@@ -72,11 +72,27 @@ async def web_search(query: str, timeout: int = 20,
 
     if resp.status_code == 402:
         return "搜索服务额度不足（402），请基于已有知识回答并说明未能联网核实。"
+    if resp.status_code in (401, 403):
+        print(f"[search] 密钥无效 {resp.status_code}: {resp.text[:200]}")
+        return (f"搜索服务密钥无效或已失效（{resp.status_code}），请更新 STEPFUN_API_KEY "
+                "并重启后端后重试。")
+    if resp.status_code == 404:
+        return "搜索服务端点不存在（404），请检查 StepSearch MCP 地址或联系上游服务。"
+    if resp.status_code == 429:
+        return "搜索服务请求过于频繁（429），请稍后重试。"
     if resp.status_code != 200:
         print(f"[search] 调用失败 {resp.status_code}: {resp.text[:200]}")
         return f"搜索服务返回 {resp.status_code}，请基于已有知识回答并说明未能联网核实。"
 
-    results = _parse_mcp_results(resp)
+    payload = _decode_mcp_payload(resp)
+    if payload is None:
+        return "搜索服务返回异常（响应格式无法识别），请基于已有知识回答并说明未能联网核实。"
+    if payload.get("error"):
+        message = _format_rpc_error(payload["error"])
+        print(f"[search] MCP 返回错误: {message[:200]}")
+        return f"搜索服务返回错误（{message}），请基于已有知识回答并说明未能联网核实。"
+
+    results = _parse_mcp_results(payload)
     if results is None:
         return "搜索服务返回异常（结果解析失败），请基于已有知识回答并说明未能联网核实。"
     if not results:
@@ -84,11 +100,15 @@ async def web_search(query: str, timeout: int = 20,
     return _format_results(query, results, max_results=max_results, snippet_limit=snippet_limit)
 
 
-def _parse_mcp_results(resp: httpx.Response) -> list[dict] | None:
-    """从 MCP 响应（JSON 或 SSE 两种载体）里取出搜索结果列表；异常返回 None"""
-    payload: dict | None = None
+def _decode_mcp_payload(resp: httpx.Response) -> dict | None:
+    """从 MCP 响应（JSON 或 SSE）中取出完整 JSON-RPC 对象。
+
+    SSE 可能先发送进度或空 content 事件，再发送最终结果，因此不能遇到第一个
+    result 就停止；这里保留最后一个带 result 的事件，并让 JSON-RPC error 优先返回。
+    """
     content_type = resp.headers.get("content-type") or ""
     if "text/event-stream" in content_type:
+        payload: dict | None = None
         for line in resp.text.splitlines():
             if not line.startswith("data:"):
                 continue
@@ -99,31 +119,39 @@ def _parse_mcp_results(resp: httpx.Response) -> list[dict] | None:
                 obj = json.loads(data)
             except Exception:
                 continue
-            if isinstance(obj, dict) and isinstance(obj.get("result"), dict):
+            if not isinstance(obj, dict):
+                continue
+            if obj.get("error"):
+                return obj
+            if isinstance(obj.get("result"), dict):
                 payload = obj
-                break
-    else:
-        try:
-            obj = json.loads(resp.text)
-        except Exception:
-            return None
-        if isinstance(obj, dict):
-            payload = obj
+        return payload
 
+    try:
+        obj = json.loads(resp.text)
+    except Exception:
+        return None
+    return obj if isinstance(obj, dict) else None
+
+
+def _parse_mcp_results(payload: dict) -> list[dict] | None:
+    """从 MCP JSON-RPC 对象里取出搜索结果列表；异常返回 None"""
     if not isinstance(payload, dict) or not isinstance(payload.get("result"), dict):
-        # JSON-RPC 层报错（invalid_api_key / 限流等）在此暴露到控制台
-        err = payload.get("error") if isinstance(payload, dict) else None
-        if err:
-            print(f"[search] MCP 返回错误: {str(err)[:200]}")
         return None
 
+    result = payload["result"]
     text = ""
-    for block in payload["result"].get("content") or []:
+    for block in result.get("content") or []:
         if isinstance(block, dict) and isinstance(block.get("text"), str) and block["text"]:
             text = block["text"]
             break
+
     if not text:
+        structured = result.get("structuredContent")
+        if isinstance(structured, dict) and isinstance(structured.get("results"), list):
+            return [r for r in structured["results"] if isinstance(r, dict) and r.get("url")]
         return None
+
     try:
         data = json.loads(text)
     except Exception:
@@ -132,6 +160,14 @@ def _parse_mcp_results(resp: httpx.Response) -> list[dict] | None:
     if not isinstance(results, list):
         return None
     return [r for r in results if isinstance(r, dict) and r.get("url")]
+
+
+def _format_rpc_error(error: object) -> str:
+    """把 JSON-RPC error 格式化成可读文案，不暴露请求头或密钥。"""
+    if isinstance(error, dict):
+        message = error.get("message") or error.get("code") or "未知错误"
+        return str(message)
+    return str(error)
 
 
 def _format_results(query: str, results: list[dict],

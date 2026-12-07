@@ -154,7 +154,8 @@
 
 <script setup lang="ts">
 import {computed, h, onBeforeUnmount, onMounted, ref} from 'vue'
-import {NButton, NDropdown, NModal, NProgress, NSelect, NTooltip} from 'naive-ui'
+import type {Component} from 'vue'
+import {NButton, NDropdown, NIcon, NModal, NProgress, NSelect, NTooltip} from 'naive-ui'
 import {
   AddOutline,
   BulbOutline,
@@ -180,9 +181,10 @@ const modelListStore = useModelListStore()
 const loading = ref(false)
 /** 会话导出进行中（导出当前会话记录为 Markdown 下载） */
 const exporting = ref(false)
+const menuIcon = (icon: Component) => () => h(NIcon, {size: 16, component: icon})
 const sessionMenuOptions = computed(() => [
-  {label: '导出会话', key: 'export', disabled: exporting.value, icon: () => h(DownloadOutline)},
-  {label: '删除会话', key: 'delete', icon: () => h(TrashOutline)},
+  {label: '导出会话', key: 'export', disabled: exporting.value, icon: menuIcon(DownloadOutline)},
+  {label: '删除会话', key: 'delete', icon: menuIcon(TrashOutline)},
 ])
 
 function handleSessionAction(key: string, sessionId: number) {
