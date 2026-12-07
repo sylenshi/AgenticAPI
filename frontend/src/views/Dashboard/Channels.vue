@@ -204,7 +204,7 @@ const columns: DataTableColumns<channelInfoSchema> = [
         }),
   },
   {title: 'Base URL', key: 'baseUrl', width: 230, ellipsis: {tooltip: true},
-    render: (row) => h('code', {class: 'channel-base-url'}, row.baseUrl)},
+    render: (row) => h(NTag, {size: 'small', title: row.baseUrl}, {default: () => row.baseUrl})},
   {
     title: '支持模型',
     key: 'supportModels',
@@ -444,10 +444,6 @@ onMounted(() => {
 
 .channels-page {
   padding: var(--space-5) var(--space-6);
-}
-
-.channel-base-url {
-  font-family: 'Times New Roman', Times, serif;
 }
 
 /* 顶部操作栏 */

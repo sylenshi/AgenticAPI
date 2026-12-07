@@ -170,19 +170,23 @@ describe('dashboard keys and channels (Naive UI)', () => {
     expect(mocks.deleteKey).toHaveBeenCalledWith(1)
   })
 
-  it('keeps channel switches text-free and gives base URLs a dedicated font class', async () => {
+  it('keeps channel switches text-free and renders base URLs as small tags', async () => {
     const wrapper = shallowMount(Channels, { global: { stubs: globalStubs } })
     await flushPromises()
 
     const columns = wrapper.getComponent(NDataTableStub).props('columns') as DataTableColumns<channelInfoSchema>
     const status = columns.find((column) => column.key === 'status') as { render: (row: channelInfoSchema) => { children: unknown } }
     const baseUrl = columns.find((column) => column.key === 'baseUrl') as {
-      render: (row: channelInfoSchema) => { props: { class: string }; children: string }
+      render: (row: channelInfoSchema) => {
+        props: { size: string; title: string }
+        children: { default: () => string }
+      }
     }
 
     expect(status.render(channel).children).toBeNull()
-    expect(baseUrl.render(channel).props.class).toBe('channel-base-url')
-    expect(baseUrl.render(channel).children).toBe(channel.baseUrl)
+    const tag = baseUrl.render(channel)
+    expect(tag.props).toEqual(expect.objectContaining({size: 'small', title: channel.baseUrl}))
+    expect(tag.children.default()).toBe(channel.baseUrl)
   })
 
   it('opens the channel edit drawer and preserves the disabled channel name', async () => {
