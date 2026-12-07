@@ -12,7 +12,7 @@
         </span>
         <span v-else-if="ev.status === 'running'" class="tool-running-text">执行中…</span>
         <span v-else class="tool-summary" :title="ev.summary">{{ ev.summary }}</span>
-        <button v-if="ev.output && ev.status !== 'running'" class="output-toggle"
+        <button v-if="ev.output && ev.status !== 'running'" type="button" class="output-toggle" :aria-expanded="expanded.has(ev.id)"
                 @click="toggle(ev.id)">
           {{ expanded.has(ev.id) ? '收起输出' : '查看输出' }}
         </button>
@@ -73,9 +73,10 @@ watch(
   align-items: baseline;
   gap: 8px;
   padding: 4px 10px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-panel-border);
+  border-left: 3px solid var(--color-primary-light);
   border-radius: var(--radius-md);
-  background: var(--color-gray-50);
+  background: var(--color-panel-tint);
   font-size: var(--text-xs);
   line-height: 1.6;
   min-width: 0;

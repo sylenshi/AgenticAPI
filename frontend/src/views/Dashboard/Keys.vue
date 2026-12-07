@@ -2,16 +2,16 @@
 
 <template>
   <div class="keys-page">
-    <header class="page-head">
+    <header class="page-head workspace-head">
       <h2>API 密钥</h2>
-      <p class="page-head-desc">
-        调用中转接口时，请在请求头携带 Authorization: Bearer sk-xxx。
-        接口地址为 POST {{ siteStore.chatCompletionsUrl }}（OpenAI Chat 兼容格式）。
-      </p>
+      <p class="page-head-desc">为应用创建和管理中转接口凭证。</p>
     </header>
 
     <div class="page-card">
-      <!-- 创建密钥 -->
+      <div class="section-heading">
+        <h3>我的密钥</h3>
+        <span class="key-slots">剩余 {{ Math.max(0, MAX_KEYS - keys.length) }} 个创建名额</span>
+      </div>
       <div class="create-row">
         <n-input v-model:value="newName" placeholder="密钥备注名，如：我的测试脚本" :maxlength="50" clearable
                  :style="{width: '320px'}" @keyup.enter="handleCreate"/>
@@ -19,7 +19,7 @@
           <template #icon>
             <AddOutline/>
           </template>
-          创建密钥（{{ keys.length }}/{{ MAX_KEYS }}）
+          创建密钥
         </n-button>
       </div>
 
@@ -35,8 +35,16 @@
           class="keys-table"
           size="small"
       />
-      <n-empty v-else description="还没有密钥，先创建一个吧" class="keys-empty"/>
+      <n-empty v-else description="还没有 API 密钥，可在上方创建" class="keys-empty"/>
     </div>
+    <section class="page-card key-access">
+      <div class="section-heading">
+        <h3>接口接入</h3>
+        <n-button size="small" @click="copyText(siteStore.chatCompletionsUrl, '接口地址已复制')">复制接口地址</n-button>
+      </div>
+      <div><strong>POST</strong> <code>{{ siteStore.chatCompletionsUrl }}</code></div>
+      <div><code>Authorization: Bearer sk-你的密钥</code></div>
+    </section>
   </div>
 </template>
 
@@ -60,6 +68,10 @@ const keys = ref<apiKeyItem[]>([])
 const newName = ref('')
 const creating = ref(false)
 
+function maskKey(key: string) {
+  return key.length > 11 ? `${key.slice(0, 6)}••••••••${key.slice(-4)}` : '••••••••'
+}
+
 const columns: DataTableColumns<apiKeyItem> = [
   {title: 'ID', key: 'id', width: 80, resizable: true, render: (row) => String(row.id)},
   {title: '备注名', key: 'name', minWidth: 100, resizable: true},
@@ -71,7 +83,7 @@ const columns: DataTableColumns<apiKeyItem> = [
     // 密钥展示：code 等宽内衬 + 复制按钮（NButton 为原生 button，可键盘操作）
     render: (row) =>
         h('span', {class: 'key-cell'}, [
-          h('code', null, row.key),
+          h('code', null, maskKey(row.key)),
           h(NButton, {
             quaternary: true,
             size: 'tiny',
@@ -179,6 +191,22 @@ onMounted(load)
 </script>
 
 <style scoped>
+.key-slots {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.key-access {
+  margin-top: var(--space-4);
+  color: var(--color-text-secondary);
+  line-height: 1.9;
+}
+
+.key-access code {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
 .keys-page {
   padding: var(--space-5) var(--space-6);
 }
@@ -216,6 +244,6 @@ onMounted(load)
 }
 
 .keys-empty {
-  padding: var(--space-10) 0;
+  padding: var(--space-6) 0;
 }
 </style>

@@ -44,7 +44,7 @@ const NButtonStub = defineComponent({
 })
 
 const NAvatarStub = defineComponent({
-  props: ['size'],
+  props: ['size', 'src'],
   template: '<span class="avatar-stub"><slot /></span>',
 })
 
@@ -160,7 +160,7 @@ describe('global header migration', () => {
     mocks.store!.userInfo = { avatar: '/avatars/alice.png', balance: '0.00' }
     const wrapper = mountHeader()
 
-    expect(wrapper.find('.user-avatar-img img').attributes('src')).toBe('/avatars/alice.png')
+    expect(wrapper.getComponent(NAvatarStub).props('src')).toBe('/avatars/alice.png')
   })
 
   it('confirms logout and returns dashboard users to the home page', async () => {

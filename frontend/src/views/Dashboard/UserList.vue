@@ -1,8 +1,8 @@
-<!-- 控制台-用户：管理员管理所有用户（行内编辑 + 批量删除） -->
+<!-- 控制台-用户：管理员管理所有用户（用户详情 + 批量删除） -->
 
 <template>
   <div class="userlist-page">
-    <header class="page-head">
+    <header class="page-head workspace-head">
       <h2>用户管理</h2>
       <div class="filter-bar userlist-toolbar">
         <n-input v-model:value="keyword" placeholder="按用户名/昵称搜索" clearable :style="{width: '220px'}"
@@ -13,15 +13,17 @@
           </template>
           搜索
         </n-button>
-        <n-button type="error" :disabled="!selectedKeys.length" @click="handleBatchDelete()">
-          批量删除（{{ selectedKeys.length }}）
-        </n-button>
         <span class="userlist-total">共 {{ total }} 个用户</span>
       </div>
     </header>
 
-    <!-- 用户列表（行内编辑余额/分组/管理员/状态）：白卡容器与密钥页统一 -->
+
     <div class="page-card">
+      <div v-if="selectedKeys.length" class="filter-bar selection-bar">
+        <span>已选 {{ selectedKeys.length }} 人</span>
+        <n-button size="small" type="error" @click="handleBatchDelete()">批量删除</n-button>
+        <n-button size="small" quaternary @click="selectedKeys = []">取消选择</n-button>
+      </div>
       <n-data-table
           :row-key="(row: adminUserItem) => row.id"
           :data="users"
@@ -30,7 +32,7 @@
           :bordered="true"
           :pagination="false"
           v-model:checked-row-keys="selectedKeys"
-          :scroll-x="1600"
+          :scroll-x="785"
           :row-class-name="rowClassName"
       />
 
@@ -49,6 +51,55 @@
         <template #prefix="{ itemCount }">共 {{ itemCount ?? 0 }} 个用户</template>
       </n-pagination>
     </div>
+    <n-drawer v-model:show="editVisible" :width="520" display-directive="if"
+              :mask-closable="!saving" :close-on-esc="!saving" aria-label="用户详情">
+      <div v-if="draft" class="user-drawer">
+        <header class="user-drawer-head">
+          <div>
+            <p class="page-head-desc">用户详情</p>
+            <h2>{{ draft.username }}</h2>
+          </div>
+          <n-button quaternary size="small" aria-label="关闭用户详情" :disabled="saving" @click="editVisible = false">
+            <template #icon><CloseOutline/></template>
+          </n-button>
+        </header>
+        <div class="user-drawer-body">
+          <section class="detail-section">
+            <h3>账户信息</h3>
+            <dl class="detail-grid">
+              <div><dt>ID</dt><dd>{{ draft.id }}</dd></div>
+              <div><dt>昵称</dt><dd>{{ draft.nickname || '—' }}</dd></div>
+              <div><dt>注册时间</dt><dd>{{ formatTime(draft.createTime) }}</dd></div>
+              <div><dt>最后登录</dt><dd>{{ formatTime(draft.lastLoginTime) }}</dd></div>
+              <div><dt>累计消费</dt><dd class="numeric">{{ formatAmount(draft.usedQuota) }}</dd></div>
+            </dl>
+          </section>
+          <section class="detail-section">
+            <h3>权限与余额</h3>
+            <n-form :model="draft" label-placement="top">
+              <n-form-item label="分组">
+                <n-select v-model:value="draft.userGroup" :options="userGroupOptions"/>
+              </n-form-item>
+              <n-form-item label="余额（元）">
+                <n-input-number :value="draft.balance" :min="0" :step="0.01" :precision="2"
+                                @update:value="draft.balance = $event ?? 0"/>
+              </n-form-item>
+              <div class="detail-grid">
+                <n-form-item label="账号状态"><n-switch v-model:value="draft.status" aria-label="账号状态"/></n-form-item>
+                <n-form-item label="管理员"><n-switch v-model:value="draft.isAdmin" aria-label="管理员"/></n-form-item>
+              </div>
+            </n-form>
+          </section>
+        </div>
+        <footer class="user-drawer-footer">
+          <n-button quaternary type="error" :disabled="saving" @click="handleBatchDelete([draft.id])">删除用户</n-button>
+          <div>
+            <n-button :disabled="saving" @click="editVisible = false">取消</n-button>
+            <n-button type="primary" :loading="saving" @click="handleSave">保存</n-button>
+          </div>
+        </footer>
+      </div>
+    </n-drawer>
   </div>
 </template>
 
@@ -57,6 +108,9 @@ import {h, onMounted, ref} from 'vue'
 import {
   NButton,
   NDataTable,
+  NDrawer,
+  NForm,
+  NFormItem,
   NInput,
   NInputNumber,
   NPagination,
@@ -65,7 +119,7 @@ import {
   NTag,
   type DataTableColumns,
 } from 'naive-ui'
-import {SearchOutline} from '@vicons/ionicons5'
+import {CloseOutline, SearchOutline} from '@vicons/ionicons5'
 import {Message} from '@/utils/message'
 import {getAdminUsers, updateAdminUser, deleteAdminUsers} from '@/api/admin'
 import type {adminUserItem} from '@/api/admin'
@@ -80,6 +134,14 @@ const keyword = ref('')
 const page = ref(1)
 const pageSize = ref(10)
 const selectedKeys = ref<(string | number)[]>([])
+const editVisible = ref(false)
+const draft = ref<adminUserItem | null>(null)
+const saving = ref(false)
+
+function openUser(row: adminUserItem) {
+  draft.value = {...row}
+  editVisible.value = true
+}
 
 const userGroupOptions = [
   {label: 'free', value: 'free'},
@@ -88,64 +150,32 @@ const userGroupOptions = [
 
 const columns: DataTableColumns<adminUserItem> = [
   {type: 'selection'},
-  {title: 'ID', key: 'id', width: 100, align: 'center'},
   {
-    title: '用户名', key: 'username', width: 180, align: 'center',
+    title: '用户', key: 'username', width: 260, ellipsis: {tooltip: true},
     render: (row) => h('div', {class: 'username-cell'}, [
-      h('span', {class: 'username-text'}, row.username),
+      h('strong', row.username),
       row.isGuest ? h(NTag, {size: 'small'}, {default: () => '访客'}) : null,
+      row.isAdmin ? h(NTag, {type: 'info', size: 'small'}, {default: () => '管理员'}) : null,
+      row.nickname && row.nickname !== row.username ? h('span', {class: 'nickname'}, row.nickname) : null,
     ]),
   },
-  {title: '昵称', key: 'nickname', width: 100, ellipsis: {tooltip: true}, align: 'center', render: (row) => row.nickname || '-'},
+  {title: '分组', key: 'userGroup', width: 105},
   {
-    title: '分组', key: 'userGroup', width: 130, align: 'center',
-    render: (row) => h(NSelect, {
-      class: 'inline-select',
-      size: 'small',
-      value: row.userGroup,
-      options: userGroupOptions,
-      style: {width: '86px'},
-      'onUpdate:value': (value: string) => { row.userGroup = value },
-    }),
-  },
-  {
-    title: '管理员', key: 'isAdmin', width: 100, align: 'center',
-    render: (row) => h(NSwitch, {
-      size: 'small',
-      value: row.isAdmin,
-      'onUpdate:value': (value: boolean) => { row.isAdmin = value },
-    }),
-  },
-  {
-    title: '余额', key: 'balance', width: 200, align: 'center',
-    render: (row) => h(NInputNumber, {
-      class: 'inline-number',
-      size: 'small',
-      value: row.balance,
-      min: 0,
-      step: 0.01,
-      precision: 2,
-      style: {width: '110px'},
-      'onUpdate:value': (value: number | null) => { row.balance = value ?? 0 },
-    }),
-  },
-  {title: '累计消费', key: 'usedQuota', width: 200, align: 'right', render: (row) => h('span', {title: row.usedQuota}, formatAmount(row.usedQuota))},
-  {
-    title: '状态', key: 'status', width: 100, align: 'center',
-    render: (row) => h(NSwitch, {
-      size: 'small',
-      value: row.status,
-      'onUpdate:value': (value: boolean) => { row.status = value },
-    }),
-  },
-  {title: '注册时间', key: 'createTime', width: 170, align: 'center', render: (row) => formatTime(row.createTime)},
-  {title: '最后登录', key: 'lastLoginTime', width: 170, align: 'center', render: (row) => formatTime(row.lastLoginTime)},
-  {
-    title: '操作', key: 'operations', width: 200, fixed: 'right', align: 'center',
-    render: (row) => h('div', {class: 'row-actions'}, [
-      h(NButton, {quaternary: true, size: 'small', onClick: () => handleSave(row)}, {default: () => '保存'}),
-      h(NButton, {quaternary: true, type: 'error', size: 'small', onClick: () => handleBatchDelete([row.id])}, {default: () => '删除'}),
+    title: '状态', key: 'status', width: 110,
+    render: (row) => h('span', {class: ['status-cell', row.status ? 'is-on' : 'is-off']}, [
+      h('span', {class: 'status-dot'}),
+      row.status ? '启用' : '停用',
     ]),
+  },
+  {
+    title: '余额（元）', key: 'balance', width: 150, align: 'right',
+    render: (row) => h('span', {class: 'user-balance', title: String(row.balance)}, formatAmount(row.balance)),
+  },
+  {
+    title: '操作', key: 'operations', width: 116, fixed: 'right', align: 'center',
+    render: (row) => h(NButton, {
+      quaternary: true, size: 'tiny', 'aria-label': `查看用户 ${row.username}`, onClick: () => openUser(row),
+    }, {default: () => '查看详情'}),
   },
 ]
 
@@ -183,12 +213,14 @@ function handlePageSizeChange(value: number) {
   load()
 }
 
-// 保存单行修改（余额/分组/管理员/状态）
-async function handleSave(row: adminUserItem) {
+async function handleSave() {
+  const row = draft.value
+  if (!row || saving.value) return
   if (row.balance < 0) {
     Message.warning('余额不能为负数')
     return
   }
+  saving.value = true
   try {
     await updateAdminUser(row.id, {
       balance: row.balance,
@@ -197,9 +229,12 @@ async function handleSave(row: adminUserItem) {
       status: row.status,
     })
     Message.success(`用户 ${row.username} 信息已更新`)
+    editVisible.value = false
     await load()
   } catch (err) {
     Message.error(getErrorMessage(err, '更新失败'))
+  } finally {
+    saving.value = false
   }
 }
 
@@ -214,6 +249,7 @@ async function handleBatchDelete(ids?: number[]) {
   try {
     const res = await deleteAdminUsers(targetIds)
     Message.success(`已删除 ${res.data.deleted} 个用户`)
+    if (draft.value && targetIds.includes(draft.value.id)) editVisible.value = false
     await load()
   } catch (err) {
     Message.error(getErrorMessage(err, '删除失败'))
@@ -238,41 +274,68 @@ onMounted(load)
   font-size: var(--text-sm);
 }
 
+
 .username-cell {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
 }
 
-/* 行内编辑降噪：下拉/数字输入平时隐去边框，悬停或聚焦时恢复控件形态 */
-.userlist-page :deep(.inline-select .n-select__selection),
-.userlist-page :deep(.inline-number .n-input__input-border) {
-  border-color: transparent;
-  background-color: transparent;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+.nickname {
+  color: var(--color-text-secondary);
 }
 
-.userlist-page :deep(.inline-select .n-select__selection:hover),
-.userlist-page :deep(.inline-select.n-select--focus .n-select__selection),
-.userlist-page :deep(.inline-number .n-input__input-border:hover),
-.userlist-page :deep(.inline-number.n-input-number--focus .n-input__input-border) {
-  border-color: var(--color-border);
-  background-color: var(--color-white);
+.user-balance {
+  font-family: var(--font-mono);
 }
 
-/* 访客行整行弱化 */
-:deep(.guest-row) {
-  color: var(--color-text-muted);
+.selection-bar {
+  color: var(--color-primary);
+  background: var(--color-primary-lighter);
 }
 
-/* 用户名整体不折行，避免 guest_xxxxxxxx 这类长名在字符中间断开 */
-:deep(.username-text) {
-  white-space: nowrap;
+.user-drawer {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-workspace);
 }
 
-.row-actions {
-  display: inline-flex;
+.user-drawer-head,
+.user-drawer-footer {
+  display: flex;
+  flex: none;
   align-items: center;
-  gap: var(--space-1);
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+}
+
+.user-drawer-head {
+  background: var(--gradient-panel);
+  border-bottom: 1px solid var(--color-panel-border);
+}
+
+.user-drawer-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.user-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-6);
+}
+
+.user-drawer-footer {
+  background: var(--color-white);
+  border-top: 1px solid var(--color-panel-border);
+}
+
+.user-drawer-footer > div {
+  display: flex;
+  gap: var(--space-2);
 }
 </style>

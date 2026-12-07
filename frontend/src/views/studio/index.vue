@@ -37,6 +37,7 @@
                 <ChatMessages v-else :messages="studioStore.currentMessages"
                               :model-name="studioStore.selectedModelName"
                               :model-icon="selectedModelIcon"
+                              show-generation-status
                               :is-streaming="studioStore.isStreaming" @regenerate="handleRegenerate" />
             </div>
 
@@ -57,7 +58,6 @@ import WelcomePanel from '@/components/studio/WelcomePanel.vue'
 import {useStudioStore, genStudioId} from '@/stores/studio'
 import {useModelListStore} from '@/stores/modelList'
 import {streamStudioChat} from '@/api/studio'
-import type {studioChatMessage, studioContentPart} from '@/api/studio'
 import type {studioImage} from '@/types'
 
 const studioStore = useStudioStore()
@@ -106,29 +106,6 @@ const selectedModelIcon = computed(() =>
 
 let abortController: AbortController | null = null
 
-/** 组装发给后端的上下文：当前会话全部消息，带图用户消息转 OpenAI 多模态 parts（图片在前文本在后） */
-function buildContextMessages(): studioChatMessage[] {
-    const messages: studioChatMessage[] = []
-    for (const msg of studioStore.currentMessages) {
-        if (msg.role === 'user') {
-            if (!msg.content.trim() && !msg.images?.length) continue
-            if (msg.images?.length) {
-                const parts: studioContentPart[] = msg.images.map(img => (
-                    {type: 'image_url', image_url: {url: img.dataUrl}}
-                ))
-                if (msg.content.trim()) parts.push({type: 'text', text: msg.content})
-                messages.push({role: 'user', content: parts})
-            } else {
-                messages.push({role: 'user', content: msg.content})
-            }
-        } else if (msg.content.trim()) {
-            // 跳过空回复（生成中的占位、失败的空消息）
-            messages.push({role: 'assistant', content: msg.content})
-        }
-    }
-    return messages
-}
-
 /** 发起一轮生成：先插入 assistant 占位，再流式写入增量 */
 async function runGeneration() {
     const session = studioStore.currentSession
@@ -138,18 +115,20 @@ async function runGeneration() {
     // （模型下拉的 change 事件在个别交互路径下可能漏触发，刷新后模型选择会回落）
     studioStore.persistModel()
 
+    const messageId = genStudioId()
     studioStore.addMessage({
-        id: genStudioId(), role: 'assistant', content: '', reasoning: '', createTime: Date.now(),
+        id: messageId, role: 'assistant', content: '', reasoning: '', createTime: Date.now(),
     })
     studioStore.isStreaming = true
     const startTime = Date.now()
-    abortController = new AbortController()
+    const controller = new AbortController()
+    abortController = controller
 
     try {
         await streamStudioChat(
             {
                 model: studioStore.selectedModelName,
-                messages: buildContextMessages(),
+                messages: studioStore.contextMessages,
                 enable_search: studioStore.enableSearch,
             },
             {
@@ -159,9 +138,10 @@ async function runGeneration() {
                 onUsage: u => studioStore.setLastAssistantUsage(u.promptTokens, u.completionTokens, Date.now() - startTime),
                 onError: msg => studioStore.setLastAssistantError(msg),
             },
-            abortController.signal,
+            controller.signal,
         )
     } finally {
+        if (controller.signal.aborted) studioStore.markAssistantStopped(session.id, messageId)
         studioStore.isStreaming = false
         abortController = null
         studioStore.flushSave()

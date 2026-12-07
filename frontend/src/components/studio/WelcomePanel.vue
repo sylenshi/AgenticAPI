@@ -2,32 +2,30 @@
 <template>
     <div class="welcome-panel">
         <div class="welcome-inner">
-            <div class="welcome-eyebrow">
-                <span class="eyebrow-mark"></span>
-                MODEL STUDIO / PLAYGROUND
+            <div class="welcome-banner">
+                <div>
+                    <h1 class="welcome-title">模型工坊</h1>
+                    <p class="welcome-desc">选择模型，发送第一条消息。工坊调用不计费。</p>
+                </div>
+                <img class="welcome-art" :src="studioSpark" width="156" height="156" alt="" />
             </div>
-            <h1 class="welcome-title">从一句提示词<span>开始</span></h1>
-            <p class="welcome-desc">在下方选择模型，输入你的问题。请求内容与用量会记录在当前会话中。</p>
 
-            <div class="suggest-head">
-                <span>试试这样问</span>
-                <span class="suggest-caption">从一个真实任务开始</span>
-            </div>
+            <h2 class="suggest-head">试试这样问</h2>
             <div class="suggest-list">
-                <button v-for="(item, index) in suggestions" :key="item" class="suggest-row"
+                <button v-for="item in suggestions" :key="item" class="suggest-row"
                         @click="emit('select', item)">
-                    <span class="suggest-index">{{ String(index + 1).padStart(2, '0') }}</span>
                     <span class="suggest-text">{{ item }}</span>
                     <span class="suggest-arrow">→</span>
                 </button>
             </div>
 
-            <div class="welcome-foot">会话仅保存在本机 · 工坊调用不计费</div>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
+import studioSpark from '@/assets/illustrations/studio-spark.webp'
+
 const emit = defineEmits<{
     select: [prompt: string]
 }>()
@@ -46,9 +44,9 @@ const suggestions = [
     height: 100%;
     overflow-y: auto;
     display: flex;
-    align-items: center;
+    align-items: safe center;
     justify-content: center;
-    padding: var(--space-8) var(--space-5);
+    padding: var(--space-5) var(--space-5);
 }
 
 .welcome-inner {
@@ -56,34 +54,33 @@ const suggestions = [
     max-width: var(--layout-studio-content);
 }
 
-.welcome-eyebrow {
+.welcome-banner {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: 1px;
-    color: var(--color-violet);
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-6);
+    border: 1px solid var(--color-panel-border);
+    border-radius: var(--radius-panel);
+    background: linear-gradient(105deg, var(--color-white) 40%, var(--color-violet-lighter));
 }
 
-.eyebrow-mark {
-    width: 18px;
-    height: 3px;
+.welcome-art {
+    flex: none;
+    width: min(156px, 24%);
+    height: auto;
+    mix-blend-mode: multiply;
     border-radius: var(--radius-full);
-    background: var(--color-violet);
+    mask-image: radial-gradient(ellipse, black 62%, transparent 74%);
 }
 
 .welcome-title {
-    margin: var(--space-4) 0 var(--space-3);
+    margin: 0 0 var(--space-2);
     font-size: var(--text-3xl);
     font-weight: var(--font-bold);
     color: var(--color-text);
     line-height: 1.25;
     letter-spacing: -0.02em;
-}
-
-.welcome-title span {
-    color: var(--color-violet);
 }
 
 .welcome-desc {
@@ -95,20 +92,10 @@ const suggestions = [
 }
 
 .suggest-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
-    margin: var(--space-8) 0 var(--space-3);
+    margin: var(--space-5) 0 var(--space-2);
     font-size: var(--text-sm);
-    font-weight: var(--font-medium);
+    font-weight: var(--font-semibold);
     color: var(--color-text);
-}
-
-.suggest-caption {
-    font-size: var(--text-xs);
-    font-weight: var(--font-normal);
-    color: var(--color-text-muted);
 }
 
 .suggest-list {
@@ -138,11 +125,9 @@ const suggestions = [
     box-shadow: var(--shadow-sm);
 }
 
-.suggest-index {
-    flex-shrink: 0;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--color-violet);
+.suggest-row:focus-visible {
+    outline: 2px solid var(--color-violet);
+    outline-offset: 2px;
 }
 
 .suggest-text {
@@ -164,12 +149,6 @@ const suggestions = [
     transform: translateX(3px);
 }
 
-.welcome-foot {
-    margin-top: var(--space-5);
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-}
-
 @media (max-width: 960px) {
     .suggest-list {
         grid-template-columns: 1fr;
@@ -181,7 +160,6 @@ const suggestions = [
     .welcome-title { font-size: var(--text-2xl); }
     .welcome-desc { font-size: var(--text-sm); }
     .suggest-head { margin-top: var(--space-6); }
-    .suggest-caption { display: none; }
     .suggest-row { min-height: 52px; }
 }
 

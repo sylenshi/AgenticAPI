@@ -7,7 +7,7 @@ import {
 
 /**
  * Naive UI 主题单一来源。
- * 值对齐 styles/variables.css 与 docs/naive-ui-migration/phase-1/visual-direction.md，
+ * 与 styles/variables.css 对齐。
  * NConfigProvider 与 createDiscreteApi 必须共同复用这份配置。
  */
 export const themeOverrides: GlobalThemeOverrides = {
@@ -27,8 +27,8 @@ export const themeOverrides: GlobalThemeOverrides = {
     modalColor: '#ffffff',
     popoverColor: '#ffffff',
     tableColor: '#ffffff',
-    tableHeaderColor: '#f7f8fa',
-    tableColorHover: '#f4f8ff',
+    tableHeaderColor: '#f2f5fc',
+    tableColorHover: '#edf4ff',
     inputColor: '#ffffff',
     tagColor: '#f7f8fa',
     actionColor: '#f7f8fa',
@@ -45,8 +45,8 @@ export const themeOverrides: GlobalThemeOverrides = {
     closeIconColorHover: '#4e5969',
     closeColorHover: '#f2f3f5',
     closeColorPressed: '#e5e6eb',
-    borderRadius: '2px',
-    borderRadiusSmall: '2px',
+    borderRadius: '5px',
+    borderRadiusSmall: '5px',
     fontFamily:
       "'Public Sans Variable', 'Public Sans', 'MiSans VF', 'HarmonyOS Sans SC', 'MiSans', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif",
     fontFamilyMono:
@@ -66,10 +66,10 @@ export const themeOverrides: GlobalThemeOverrides = {
     heightSmall: '28px',
     heightMedium: '32px',
     heightLarge: '36px',
-    borderRadiusTiny: '2px',
-    borderRadiusSmall: '2px',
-    borderRadiusMedium: '2px',
-    borderRadiusLarge: '2px',
+    borderRadiusTiny: '5px',
+    borderRadiusSmall: '5px',
+    borderRadiusMedium: '5px',
+    borderRadiusLarge: '5px',
     fontSizeTiny: '11px',
     fontSizeSmall: '12px',
     fontSizeMedium: '13px',
@@ -87,7 +87,7 @@ export const themeOverrides: GlobalThemeOverrides = {
     fontSizeTiny: '11px',
     fontSizeSmall: '12px',
     fontSizeMedium: '13px',
-    borderRadius: '2px',
+    borderRadius: '5px',
     boxShadowFocus: '0 0 0 2px rgba(22, 93, 255, 0.15)',
   },
   InputNumber: {
@@ -95,11 +95,11 @@ export const themeOverrides: GlobalThemeOverrides = {
       Input: {
         heightMedium: '32px',
         fontSizeMedium: '13px',
-        borderRadius: '2px',
+        borderRadius: '5px',
       },
       Button: {
         heightSmall: '28px',
-        borderRadiusSmall: '2px',
+        borderRadiusSmall: '5px',
       },
     },
   },
@@ -113,7 +113,7 @@ export const themeOverrides: GlobalThemeOverrides = {
         fontSizeTiny: '11px',
         fontSizeSmall: '12px',
         fontSizeMedium: '13px',
-        borderRadius: '2px',
+        borderRadius: '5px',
         boxShadowFocus: '0 0 0 2px rgba(22, 93, 255, 0.15)',
       },
     },
@@ -135,7 +135,7 @@ export const themeOverrides: GlobalThemeOverrides = {
     lineHeight: '20px',
     borderRadius: '6px',
     borderColor: '#e5e6eb',
-    thColor: '#f7f8fa',
+    thColor: '#f2f5fc',
     thTextColor: '#4e5969',
     thFontWeight: '600',
     thPaddingSmall: '6px 12px',
@@ -143,7 +143,7 @@ export const themeOverrides: GlobalThemeOverrides = {
     tdPaddingSmall: '4px 12px',
     tdPaddingMedium: '4px 12px',
     tdColor: '#ffffff',
-    tdColorHover: '#f4f8ff',
+    tdColorHover: '#edf4ff',
     emptyPadding: '24px',
   },
   Form: {
@@ -160,7 +160,7 @@ export const themeOverrides: GlobalThemeOverrides = {
   Descriptions: {
     fontSizeSmall: '13px',
     fontSizeMedium: '13px',
-    thColor: '#f7f8fa',
+    thColor: '#f2f5fc',
     thTextColor: '#4e5969',
     thFontWeight: '600',
     thPaddingBorderedSmall: '6px 10px',
@@ -206,7 +206,7 @@ export const themeOverrides: GlobalThemeOverrides = {
     itemFontSizeSmall: '12px',
     itemFontSizeMedium: '13px',
     itemFontSizeLarge: '14px',
-    itemBorderRadius: '2px',
+    itemBorderRadius: '5px',
     inputWidthMedium: '56px',
   },
   Progress: {
@@ -223,7 +223,7 @@ export const themeOverrides: GlobalThemeOverrides = {
   },
   DatePicker: {
     itemFontSize: '13px',
-    itemBorderRadius: '2px',
+    itemBorderRadius: '5px',
     panelBorderRadius: '8px',
     panelColor: '#ffffff',
     itemColorHover: '#f4f8ff',
@@ -234,11 +234,11 @@ export const themeOverrides: GlobalThemeOverrides = {
       Input: {
         heightMedium: '32px',
         fontSizeMedium: '13px',
-        borderRadius: '2px',
+        borderRadius: '5px',
       },
       Button: {
         heightSmall: '28px',
-        borderRadiusSmall: '2px',
+        borderRadiusSmall: '5px',
       },
     },
   },
@@ -262,7 +262,7 @@ export const themeOverrides: GlobalThemeOverrides = {
     heightSmall: '18px',
     heightMedium: '20px',
     heightLarge: '24px',
-    borderRadius: '2px',
+    borderRadius: '5px',
     fontSizeTiny: '10px',
     fontSizeSmall: '11px',
     fontSizeMedium: '12px',
@@ -282,7 +282,7 @@ export const themeOverrides: GlobalThemeOverrides = {
     fontSizeSmall: '12px',
     fontSizeMedium: '13px',
     fontSizeLarge: '14px',
-    buttonBorderRadius: '2px',
+    buttonBorderRadius: '5px',
     buttonBorderColor: '#e5e6eb',
     buttonBorderColorActive: '#165dff',
     buttonBorderColorHover: '#4080ff',

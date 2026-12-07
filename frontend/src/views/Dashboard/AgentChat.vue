@@ -6,7 +6,10 @@
       <template v-if="agentStore.currentSession">
         <header class="chat-header">
           <div class="chat-title">
-            <h3>{{ agentStore.currentSession.title }}</h3>
+            <div class="session-heading">
+              <p class="page-head-desc">维护 Agent</p>
+              <h3>{{ agentStore.currentSession.title }}</h3>
+            </div>
           </div>
           <div class="chat-header-actions">
             <n-tooltip placement="top">
@@ -34,7 +37,7 @@
         <div v-else class="chat-empty chat-empty-session">
           <HardwareChipOutline class="empty-icon"/>
           <h3>新会话已就绪</h3>
-          <p>在下方输入框描述运维目标即可开始，例如：<br>「巡检全部渠道并把异常的停用」「统计 logs 表占用并清理 90 天前的日志」</p>
+          <p>在下方描述运维目标，例如「检查启用渠道的可用性并汇总结果」。</p>
         </div>
         <!-- 护栏叫停后的断点续跑入口（Agent 已输出小结，一键以预置指令继续） -->
         <div v-if="continueOffer" class="continue-bar">
@@ -58,7 +61,17 @@
     </section>
 
     <!-- 右栏：会话 / 设置 / 说明（原左栏会话栏合并至此，整页保持三列：导航 + 对话 + 本面板） -->
-    <aside class="agent-panel">
+    <aside class="agent-panel" aria-label="维护 Agent 工作区设置">
+      <div class="panel-section approval-panel">
+        <div class="panel-title">审批档位</div>
+        <n-select :value="agentStore.currentSession?.approvalMode || 'confirm_all'" size="small" :input-props="{ 'aria-label': '审批档位' }"
+                  :options="approvalModeOptions"
+                  @update:value="(value: string) => agentStore.patchSession({approvalMode: value})">
+        </n-select>
+        <div class="panel-desc approval-mode-desc">{{ approvalModeDesc }}</div>
+      </div>
+
+
       <div class="panel-section">
         <div class="panel-title">会话</div>
         <div class="session-actions">
@@ -73,13 +86,16 @@
         </div>
         <!-- 透明滚动容器：只露出最近 3 条会话，更早的在容器内滚动查找 -->
         <div class="session-list-scroll">
-          <div class="session-list">
+          <div v-if="loading" class="session-empty" role="status">正在加载会话</div>
+          <div v-else class="session-list">
             <div v-for="s in agentStore.sessions" :key="s.sessionId"
                  class="session-item" :class="{active: s.sessionId === agentStore.currentSessionId}"
                  @click="agentStore.selectSession(s.sessionId)">
               <span v-if="s.running" class="running-dot" title="任务执行中"></span>
-              <div class="session-title">{{ s.title }}</div>
-              <button class="session-delete" title="删除会话"
+              <button type="button" class="session-title"
+                      :aria-current="s.sessionId === agentStore.currentSessionId ? 'true' : undefined"
+                      @click.stop="agentStore.selectSession(s.sessionId)">{{ s.title }}</button>
+              <button type="button" class="session-delete" :aria-label="`删除会话 ${s.title}`" title="删除会话"
                       @click.stop="confirmRemove(s.sessionId)">×</button>
             </div>
             <div v-if="!agentStore.sessions.length && !loading" class="session-empty">
@@ -87,15 +103,6 @@
             </div>
           </div>
         </div>
-      </div>
-
-      <div class="panel-section">
-        <div class="panel-title">审批档位</div>
-        <n-select :value="agentStore.currentSession?.approvalMode || 'confirm_all'" size="small"
-                  :options="approvalModeOptions"
-                  @update:value="(value: string) => agentStore.patchSession({approvalMode: value})">
-        </n-select>
-        <div class="panel-desc approval-mode-desc">{{ approvalModeDesc }}</div>
       </div>
 
       <div class="panel-section">
@@ -412,6 +419,10 @@ async function exportSession() {
 .session-title {
   flex: 1;
   min-width: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
   font-size: var(--text-sm);
   color: var(--color-text);
   overflow: hidden;
@@ -424,7 +435,6 @@ async function exportSession() {
   top: 50%;
   right: 6px;
   transform: translateY(-50%);
-  display: none;
   border: none;
   background: none;
   color: var(--color-text-muted);
@@ -455,8 +465,9 @@ async function exportSession() {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-white);
+  border-radius: var(--radius-panel);
+  background: var(--color-panel-tint);
+  overflow: hidden;
   padding: var(--space-3) var(--space-4);
   gap: var(--space-2);
   min-height: 0;
@@ -467,8 +478,10 @@ async function exportSession() {
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--gradient-panel);
+  border-bottom: 1px solid var(--color-panel-border);
 }
 
 /* 头部右侧操作区：导出会话 + 模型选择器（导出不随任务占用禁用，执行中恰是排查导出场景） */
@@ -480,7 +493,7 @@ async function exportSession() {
 }
 
 .model-select {
-    width: 280px;
+    width: 210px;
 }
 
 
@@ -525,13 +538,15 @@ async function exportSession() {
 }
 
 .empty-icon {
-  font-size: 44px;
+  flex: none;
+  width: 44px;
+  height: 44px;
   color: var(--color-primary-light);
 }
 
 /* ── 右栏：设置面板 ── */
 .agent-panel {
-  width: 240px;
+  width: 268px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -541,9 +556,22 @@ async function exportSession() {
 
 .panel-section {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-panel);
   background: var(--color-white);
   padding: var(--space-3);
+}
+
+.approval-panel {
+  background: var(--gradient-feature);
+  border-color: var(--color-panel-border);
+}
+
+.session-heading {
+  min-width: 0;
+}
+
+.session-heading .page-head-desc {
+  font-size: var(--text-xs);
 }
 
 .panel-title {
@@ -631,7 +659,10 @@ async function exportSession() {
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
   color: var(--color-text);
-  margin: 14px 0 6px;
+  margin: var(--space-4) 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel-tint);
 }
 
 .help-md :deep(h3:first-child) {
@@ -641,6 +672,7 @@ async function exportSession() {
 .help-md :deep(ul) {
   margin: 4px 0;
   padding-left: 1.3em;
+  list-style: disc;
 }
 
 .help-md :deep(li) {

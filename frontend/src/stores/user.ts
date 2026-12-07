@@ -30,6 +30,7 @@ export const useUserStore = defineStore('user', () => { // 当前pinia的ID，�
     const token = ref<string>(localStorage.getItem(TOKEN_KEY) || '')
     // 当前用户信息（仅内存，刷新后由 App.vue 调 fetchUserInfo 重新拉取）
     const userInfo = ref<userInfoSchema | null>(null)
+    let userInfoRequest: {token: string; promise: Promise<void>} | undefined
 
     // 是否已登录（持有令牌即视为登录，令牌有效性由后端校验）
     const isLoggedIn = computed(() => !!token.value)
@@ -79,16 +80,25 @@ export const useUserStore = defineStore('user', () => { // 当前pinia的ID，�
         }
     }
 
-    // 校验令牌并回填用户信息（应用启动时调用一次）
-    async function fetchUserInfo() {
-        if (!token.value) return
-        try {
-            const res = await getUserInfo()
-            userInfo.value = res.data
-        } catch (error) {
-            // 令牌无效或已过期时请求拦截器会统一清理登录态，这里无需重复处理
-            console.warn('获取用户信息失败:', error)
-        }
+    // 顶栏和路由守卫共享当前令牌正在进行的校验。
+    function fetchUserInfo(): Promise<void> {
+        const requestToken = token.value
+        if (!requestToken) return Promise.resolve()
+        if (userInfoRequest?.token === requestToken) return userInfoRequest.promise
+
+        const promise = getUserInfo()
+            .then(({data}) => {
+                if (token.value !== requestToken || userInfoRequest?.promise !== promise) return
+                userInfo.value = data
+            })
+            .catch(error => {
+                if (token.value === requestToken) console.warn('获取用户信息失败:', error)
+            })
+            .finally(() => {
+                if (userInfoRequest?.promise === promise) userInfoRequest = undefined
+            })
+        userInfoRequest = {token: requestToken, promise}
+        return promise
     }
 
     // 切换头像：后端从预设 6 张中随机换一张，用返回的用户信息整体回填（导航栏头像即时更新）
@@ -102,11 +112,13 @@ export const useUserStore = defineStore('user', () => { // 当前pinia的ID，�
     /** ═══════════ 令牌读写（本地持久化） ═══════════ */
 
     function setToken(newToken: string) {
+        userInfoRequest = undefined
         token.value = newToken
         localStorage.setItem(TOKEN_KEY, newToken)
     }
 
     function clearLoginState() {
+        userInfoRequest = undefined
         token.value = ''
         userInfo.value = null
         localStorage.removeItem(TOKEN_KEY)
@@ -118,13 +130,10 @@ export const useUserStore = defineStore('user', () => { // 当前pinia的ID，�
         if (e.key !== TOKEN_KEY) return
         const newToken = e.newValue || ''
         if (newToken === token.value) return
-        if (!newToken) {
-            token.value = ''
-            userInfo.value = null
-        } else {
-            token.value = newToken
-            fetchUserInfo()
-        }
+        userInfoRequest = undefined
+        token.value = newToken
+        userInfo.value = null
+        if (newToken) void fetchUserInfo()
     })
 
 

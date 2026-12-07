@@ -218,10 +218,10 @@ function removeImage(id: string) {
   max-width: var(--layout-studio-content);
   margin: 0 auto;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-panel);
   background: var(--color-white);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-panel);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 

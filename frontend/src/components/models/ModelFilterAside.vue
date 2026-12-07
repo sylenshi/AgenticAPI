@@ -1,4 +1,4 @@
-<!-- 模型广场筛选面板：搜索 / 排序 / 分组 / 标签 / 能力；仅保留筛选职责，管理操作由页头承担。 -->
+<!-- 模型广场筛选面板：排序 / 分组 / 标签 / 能力；仅保留筛选职责，管理操作由页头承担。 -->
 <template>
   <aside id="model-filter-aside" class="filter-aside" :class="{collapsed}"
          :inert="collapsed" :aria-hidden="collapsed" aria-label="模型筛选"
@@ -9,7 +9,7 @@
           <span class="panel-icon"><FilterOutline/></span>
           <div class="panel-heading">
             <span class="panel-title">筛选模型</span>
-            <span class="panel-subtitle">{{ activeFilterCount ? `${activeFilterCount} 项筛选生效` : '搜索与筛选' }}</span>
+            <span class="panel-subtitle">{{ activeFilterCount ? `${activeFilterCount} 项筛选生效` : '排序、分组与能力' }}</span>
           </div>
         </div>
         <n-button ref="closeButtonRef" quaternary size="tiny" class="panel-close" title="关闭筛选"
@@ -19,13 +19,6 @@
       </div>
 
       <div class="filter-body">
-        <div class="filter-section">
-          <label class="filter-section-title" for="model-filter-search">搜索</label>
-          <n-input id="model-filter-search" v-model:value="keyword" class="filter-select" placeholder="搜索模型名称" clearable>
-            <template #prefix><SearchOutline/></template>
-          </n-input>
-        </div>
-
         <div class="filter-section">
           <label class="filter-section-title" for="model-filter-sort">排序</label>
           <n-select id="model-filter-sort" v-model:value="sortOption" class="filter-select" :options="sortSelectOptions"/>
@@ -81,8 +74,8 @@
 
 <script setup lang="ts">
 import {computed, ref} from 'vue'
-import {NButton, NInput, NSelect, NSwitch} from 'naive-ui'
-import {CloseOutline, FilterOutline, RefreshOutline, SearchOutline} from '@vicons/ionicons5'
+import {NButton, NSelect, NSwitch} from 'naive-ui'
+import {CloseOutline, FilterOutline, RefreshOutline} from '@vicons/ionicons5'
 import type {modelSortField, modelSortOrder} from '@/types'
 
 const props = defineProps<{

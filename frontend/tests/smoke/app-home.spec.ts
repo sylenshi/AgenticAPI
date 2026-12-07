@@ -48,12 +48,13 @@ vi.mock('@/utils/message', () => ({
 }))
 vi.mock('@/router', async () => {
   const { ref } = await import('vue')
-  return { routePending: ref(false) }
+  return { routePending: ref(false), routeError: ref(null) }
 })
 vi.mock('vue-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-router')>()
   return {
     ...actual,
+    useRoute: () => ({ matched: [] }),
     useRouter: () => ({ push: mocks.push }),
   }
 })
@@ -137,7 +138,8 @@ describe('app bootstrap and home smoke', () => {
     const wrapper = mountHome()
 
     expect(wrapper.find('.home-page').exists()).toBe(true)
-    expect(wrapper.findAll('.mock-model-card')).toHaveLength(8)
+    expect(wrapper.findAll('.mock-model-card')).toHaveLength(3)
+    expect(wrapper.get('.mock-model-feature').text()).toContain('免费')
     expect(wrapper.text()).toContain('新一代智能 API 中转站')
 
     const dialog = document.createElement('div')

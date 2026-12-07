@@ -19,10 +19,10 @@
                 <template #icon><AddOutline/></template>
                 新对话
             </n-button>
-            <n-input v-model:value="keyword" placeholder="搜索标题或内容" clearable>
+            <n-input v-model:value="keyword" placeholder="搜索标题或内容"
+                     :input-props="{ 'aria-label': '搜索会话' }" clearable>
                 <template #prefix><SearchOutline/></template>
             </n-input>
-            <div class="sidebar-meta">会话保存在本机</div>
         </div>
 
         <div class="session-list">
@@ -40,14 +40,16 @@
                      class="session-item" :class="{active: session.id === studioStore.currentSessionId}"
                      @click="studioStore.switchSession(session.id)">
                     <span class="session-spine"/>
-                    <div class="session-info">
-                        <div class="session-title" :title="session.title">{{ session.title }}</div>
-                        <div class="session-meta">
+                    <button type="button" class="session-info"
+                            :aria-current="session.id === studioStore.currentSessionId ? 'true' : undefined"
+                            @click.stop="studioStore.switchSession(session.id)">
+                        <span class="session-title" :title="session.title">{{ session.title }}</span>
+                        <span class="session-meta">
                             <span class="model-dot" :class="modelDotClass(session.modelName)"/>
                             <span class="session-model">{{ session.modelName || '未选择模型' }}</span>
                             <span class="session-time">{{ formatTime(session.updateTime) }}</span>
-                        </div>
-                    </div>
+                        </span>
+                    </button>
                     <div class="session-actions" @click.stop>
                         <n-tooltip placement="top">
                             <template #trigger>
@@ -79,7 +81,7 @@
         </div>
 
         <div class="sidebar-footer">
-            <span class="footer-count">{{ studioStore.sessions.length }} 个会话</span>
+            <span class="footer-count">{{ studioStore.sessions.length }} 个会话 · 保存在本机</span>
             <button class="footer-clear" :disabled="!studioStore.sessions.length"
                     @click="handleClearAll">清空全部会话</button>
         </div>
@@ -289,12 +291,6 @@ function handleExport(session: studioSession) {
     border-bottom: 1px solid var(--color-border);
 }
 
-.sidebar-meta {
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
-    color: var(--color-text-muted);
-}
-
 /* ── 分组列表 ── */
 .session-list {
     flex: 1;
@@ -362,7 +358,7 @@ function handleExport(session: studioSession) {
 }
 
 .session-item.active {
-    background: var(--color-primary-lighter);
+    background: var(--gradient-feature);
 }
 
 .session-spine {
@@ -378,11 +374,21 @@ function handleExport(session: studioSession) {
 
 .session-info {
     flex: 1;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
     min-width: 0;
     padding: var(--space-2) var(--space-1) var(--space-2) 9px;
 }
 
+.session-info:focus-visible {
+    outline: 2px solid var(--color-violet);
+    outline-offset: -2px;
+}
+
 .session-title {
+    display: block;
     font-size: var(--text-sm);
     white-space: nowrap;
     overflow: hidden;
@@ -442,7 +448,8 @@ function handleExport(session: studioSession) {
     padding-right: var(--space-1);
 }
 
-.session-item:hover .session-actions {
+.session-item:hover .session-actions,
+.session-item:focus-within .session-actions {
     display: flex;
 }
 

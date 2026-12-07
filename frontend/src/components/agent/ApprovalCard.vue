@@ -15,13 +15,13 @@
     <!-- 参数（折叠长 JSON） -->
     <div class="approval-section">
       <div class="section-label">参数</div>
-      <pre class="approval-args">{{ argsText }}</pre>
+      <pre class="approval-args" tabindex="0">{{ argsText }}</pre>
     </div>
 
     <!-- 影响预览（save_skill 的完整草稿也在这里展示） -->
     <div v-if="confirm.impact" class="approval-section">
       <div class="section-label">影响预览</div>
-      <pre class="approval-impact">{{ confirm.impact }}</pre>
+      <pre class="approval-impact" tabindex="0">{{ confirm.impact }}</pre>
     </div>
 
     <div v-if="confirm.status === 'pending'" class="approval-actions">
@@ -118,13 +118,11 @@ onBeforeUnmount(() => {
   background: var(--color-error-light);
 }
 
-.approval-card.approved {
-  opacity: 0.75;
-}
-
+.approval-card.approved,
 .approval-card.rejected,
 .approval-card.timeout {
-  opacity: 0.6;
+  border-color: var(--color-panel-border);
+  background: var(--color-panel-tint);
 }
 
 .approval-head {

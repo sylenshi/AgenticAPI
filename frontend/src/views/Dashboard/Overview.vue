@@ -2,21 +2,25 @@
 
 <template>
   <div class="overview-page">
-    <header class="page-head">
-      <h2>概览</h2>
+    <header class="page-head workspace-head">
+      <h2>账户概览</h2>
     </header>
 
     <!-- 账户资产卡片 -->
-    <div class="stat-cards">
-      <div class="stat-card stat-accent-green">
+    <div class="stat-cards account-summary">
+      <div class="stat-card stat-feature">
         <div class="stat-label">账户余额（元）</div>
-        <div class="stat-value stat-value-brand" :title="info?.balance">{{ formatAmount(info?.balance, 2, '0.00') }}</div>
+        <div class="stat-value" :title="info?.balance">{{ formatAmount(info?.balance, 2, '0.00') }}</div>
+        <n-button type="primary" size="small" class="balance-action" @click="goRedeem">
+          <template #icon><GiftOutline/></template>
+          去兑换
+        </n-button>
       </div>
-      <div class="stat-card stat-accent-orange">
+      <div class="stat-card">
         <div class="stat-label">累计消费（元）</div>
         <div class="stat-value" :title="info?.usedQuota">{{ formatAmount(info?.usedQuota, 2, '0.00') }}</div>
       </div>
-      <div class="stat-card stat-accent-violet">
+      <div class="stat-card">
         <div class="stat-label">用户分组</div>
         <div class="stat-value group-value">
           {{ info?.userGroup || '-' }}
@@ -29,14 +33,12 @@
     <!-- 基本信息卡片 -->
     <section class="page-card">
       <h3 class="card-title">基本信息</h3>
-      <n-descriptions :column="2" bordered size="medium" label-placement="left">
-        <n-descriptions-item label="用户名">
-          {{ info?.username }}{{ info?.isGuest ? '（访客）' : '' }}
-        </n-descriptions-item>
-        <n-descriptions-item label="分组">{{ info?.userGroup }}</n-descriptions-item>
-        <n-descriptions-item label="注册时间">{{ formatTime(info?.createTime) }}</n-descriptions-item>
-        <n-descriptions-item label="最后登录">{{ formatTime(info?.lastLoginTime) }}</n-descriptions-item>
-      </n-descriptions>
+      <dl class="detail-grid account-details">
+        <div><dt>用户名</dt><dd>{{ info?.username }}{{ info?.isGuest ? '（访客）' : '' }}</dd></div>
+        <div><dt>分组</dt><dd>{{ info?.userGroup }}</dd></div>
+        <div><dt>注册时间</dt><dd>{{ formatTime(info?.createTime) }}</dd></div>
+        <div><dt>最后登录</dt><dd>{{ formatTime(info?.lastLoginTime) }}</dd></div>
+      </dl>
 
       <!-- 资料修改 -->
       <n-divider/>
@@ -56,23 +58,12 @@
       </n-form>
     </section>
 
-    <!-- 余额充值入口：跳转兑换码页面（兑换的唯一入口） -->
-    <section class="page-card redeem-card">
-      <h3 class="card-title">余额充值</h3>
-      <p class="redeem-tip">
-        余额用于调用中转接口时按量计费（输入/缓存/输出 token 分别计价，详见模型广场各模型定价）。
-      </p>
-      <n-button type="primary" @click="goRedeem">
-        <template #icon><GiftOutline/></template>
-        去兑换
-      </n-button>
-    </section>
   </div>
 </template>
 
 <script setup lang="ts">
 import {computed, onMounted, reactive, ref} from 'vue'
-import {NButton, NDescriptions, NDescriptionsItem, NDivider, NForm, NFormItem, NInput, NTag} from 'naive-ui'
+import {NButton, NDivider, NForm, NFormItem, NInput, NTag} from 'naive-ui'
 import {GiftOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import {useRouter} from 'vue-router'
@@ -129,6 +120,18 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.account-summary {
+  grid-template-columns: 1.35fr 1fr 1fr;
+}
+
+.balance-action {
+  margin-top: var(--space-3);
+}
+
+.account-details {
+  max-width: 620px;
+}
+
 .overview-page {
   padding: var(--space-5) var(--space-6);
 }
@@ -158,12 +161,6 @@ onMounted(() => {
   gap: 0 var(--space-5);
 }
 
-.redeem-tip {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  line-height: 1.7;
-}
 
 @media (max-width: 768px) {
   .profile-form-row {

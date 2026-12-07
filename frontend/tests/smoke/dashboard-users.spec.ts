@@ -76,6 +76,9 @@ const globalStubs = {
   Button: NButtonStub,
   Input: NInputStub,
   DataTable: NDataTableStub,
+  Drawer: {props: ['show'], template: '<div v-if="show"><slot /></div>'},
+  Form: {template: '<div><slot /></div>'},
+  FormItem: {template: '<div><slot /></div>'},
   Pagination: NPaginationStub,
   InputNumber: NInputNumberStub,
   Select: NSelectStub,
@@ -118,7 +121,7 @@ describe('dashboard user list (Naive UI)', () => {
     expect(mocks.getAdminUsers).toHaveBeenLastCalledWith({ keyword: 'alice', page: 2, pageSize: 10 })
   })
 
-  it('saves inline edits through the existing row payload', async () => {
+  it('saves drawer edits through the existing user payload', async () => {
     const wrapper = shallowMount(UserList, { global: { stubs: globalStubs } })
     await flushPromises()
 
@@ -126,13 +129,16 @@ describe('dashboard user list (Naive UI)', () => {
     expect(columns[0]).toEqual(expect.objectContaining({ type: 'selection' }))
     expect(columns.find((column) => column.key === 'operations')).toEqual(expect.objectContaining({ fixed: 'right' }))
 
-    const balance = columns.find((column) => column.key === 'balance') as { render: (row: adminUserItem) => { props: { 'onUpdate:value': (value: number) => void } } }
-    balance.render(user).props['onUpdate:value'](66.6)
+    const operations = columns.find((column) => column.key === 'operations') as {
+      render: (row: adminUserItem) => {props: {onClick: () => void}}
+    }
+    operations.render(user).props.onClick()
     await nextTick()
+    wrapper.getComponent(NInputNumberStub).vm.$emit('update:value', 66.6)
+    await nextTick()
+    expect(user.balance).toBe(88.8)
 
-    const operations = columns.find((column) => column.key === 'operations') as { render: (row: adminUserItem) => { children: { props: { onClick: () => Promise<void> } }[] } }
-    const buttons = operations.render(user).children
-    await buttons[0].props.onClick()
+    await wrapper.findAllComponents(NButtonStub).find(button => button.text() === '保存')!.trigger('click')
     await flushPromises()
 
     expect(mocks.updateAdminUser).toHaveBeenCalledWith(1, expect.objectContaining({ balance: 66.6, userGroup: 'vip', isAdmin: true, status: true }))

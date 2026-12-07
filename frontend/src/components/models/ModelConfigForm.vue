@@ -4,8 +4,8 @@
 <template>
   <div class="model-config-form">
     <!-- 模型基本信息 -->
-    <div class="config-section">
-      <h5>基本信息</h5>
+    <div class="detail-section">
+      <h3>基本信息</h3>
       <n-form :model="form" label-placement="top">
         <n-form-item v-if="showName" label="模型名称" required>
           <n-input v-model:value="form.name" placeholder="例如: gpt-4 (字符串类型)"/>
@@ -17,8 +17,8 @@
           <n-input v-model:value="form.modelGroup" placeholder="free / vip"/>
         </n-form-item>
         <n-form-item label="模型标签">
-          <n-input v-model:value="form.label" placeholder="例如: 旗舰,对话 (字符串类型)"/>
-          <div class="field-hint">多个标签用英文或中文逗号分隔</div>
+          <n-input v-model:value="form.label" placeholder="例如：旗舰,对话"/>
+          <template #feedback>多个标签用英文或中文逗号分隔</template>
         </n-form-item>
         <n-form-item label="模型图标">
           <div class="icon-field">
@@ -32,7 +32,12 @@
         <n-form-item label="模型描述">
           <n-input v-model:value="form.description" placeholder="例如: OpenAI最强模型 (字符串类型)"/>
         </n-form-item>
-        <n-form-item label="渠道配置">
+      </n-form>
+    </div>
+    <div class="detail-section">
+      <h3>渠道</h3>
+      <n-form :model="form" label-placement="top">
+        <n-form-item label="可用渠道">
           <n-select
               v-model:value="form.channels"
               multiple
@@ -42,6 +47,11 @@
               :options="channelOptions"
           />
         </n-form-item>
+      </n-form>
+    </div>
+    <div class="detail-section">
+      <h3>能力与限制</h3>
+      <n-form :model="form" label-placement="top" class="limits-grid">
         <n-form-item label="上下文长度">
           <n-input-number
               :value="form.contextLength ?? 1"
@@ -63,11 +73,9 @@
       </n-form>
     </div>
 
-    <n-divider/>
-
     <!-- 价格配置 -->
-    <div class="config-section">
-      <h5>价格配置</h5>
+    <div class="detail-section">
+      <h3>价格配置</h3>
       <n-form :model="form" label-placement="top">
         <n-form-item label="计费模式">
           <n-switch v-model:value="form.isRequestMode"/>
@@ -120,11 +128,9 @@
       </n-form>
     </div>
 
-    <n-divider/>
-
     <!-- 功能开关 -->
-    <div class="config-section">
-      <h5>功能开关</h5>
+    <div class="detail-section">
+      <h3>功能开关</h3>
       <div class="switch-grid">
         <div class="switch-cell">
           <span>是否启用</span>
@@ -149,7 +155,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue'
-import {NDivider, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch} from 'naive-ui'
+import {NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch} from 'naive-ui'
 import LobeIcon from '@/components/common/LobeIcon.vue'
 import type {modelInfoSchema} from '@/types'
 
@@ -163,28 +169,16 @@ const channelOptions = computed(() => props.channelNameList.map(name => ({label:
 </script>
 
 <style scoped>
-.config-section {
-  margin-bottom: var(--space-2);
-}
-
-.config-section h5 {
-  margin: 0 0 var(--space-3);
-  color: var(--color-text);
-  font-weight: var(--font-semibold);
-  font-size: var(--text-sm);
+.limits-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
 }
 
 .unit {
   margin-left: var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
-}
-
-.field-hint {
-  margin-top: var(--space-1);
-  color: var(--color-text-muted);
-  font-size: var(--text-2xs);
-  line-height: 1.5;
 }
 
 .switch-hint {

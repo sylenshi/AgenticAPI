@@ -87,7 +87,7 @@
 
 ### 圆角 / 阴影 / 间距
 
-- 圆角：控件 2px（`--radius-sm`）、小卡片 4px、卡片/弹层 6–8px。**禁止 12px 以上的大圆角**（那是不紧凑的"营销卡片"风格）。
+- 圆角：控件圆角为 5px（`--radius-sm`）。内容面板采用 `--radius-panel`（14px）。
 - 阴影克制：静止用 `--shadow-sm` 或不用（边框负责分隔），悬停最多 `--shadow-sm/md`。
 - 间距一律用 `--space-*`（4px 步进）；页面容器水平 padding 24px、垂直 20px。
 
@@ -96,7 +96,7 @@
 ## 4. 配色使用规则（避免整页一蓝）
 
 1. **蓝色 = 可交互**；**扩展色 = 区分**。同屏出现多张统计卡、多组标签、多条曲线时，用不同强调色区分，而不是全部 primary。
-2. **统计卡彩色脊线**：`.stat-card` 支持 `--stat-accent`，预设类 `stat-accent-green / -orange / -violet / -cyan / -gold`（不设则默认主色）。一组卡按序轮换配色，数值色 `stat-value-brand` 跟随脊线色。
+2. **重点统计卡**。用 `.stat-feature` 为余额或主指标添加浅蓝紫渐变。其余卡片用白底和深色等宽数字。
 3. **标签色按语义映射**（Naive `NTag` 类型色）：有语义的标签集中走 `groupTagColor()`（`@/utils/model`）——免费=`success`、VIP=`warning`、其他分组=`info`；状态类标签：启用=`success`、停用=`error`、访客/无类型=`default`。**无语义的标签**（模型自定义标签、渠道名等）一律用默认 `NTag size="small"` 中性灰，不做花色。
 4. **图表色板**：`@/components/monitor/LineChart.vue` 的 `PALETTE`（蓝/绿/橙/红/青/紫…），新增图表直接复用，不要自造色板。
 5. 状态优先用**小色点**（`.status-cell` + `.status-dot`，`components.css` 提供 on/off 两态）或 `NTag`，不要为大块信息加彩色背景。
@@ -120,7 +120,7 @@
 | 类名 | 用途 |
 | --- | --- |
 | `.page-head` + `.page-head-desc` | 页面标题区（h1/h2 22px/bold + 一句描述，标题独占首行；放进 header 的工具栏排其下方） |
-| `.stat-cards` / `.stat-card` / `.stat-label` / `.stat-value` | 统计卡（auto-fit 自适应列数，3/4 张都无需页面反写；`stat-accent-*` 上色；数值 24px 等宽） |
+| `.stat-cards` / `.stat-card` / `.stat-label` / `.stat-value` | 统计卡（auto-fit 自适应列数，3/4 张都无需页面反写；`stat-feature` 强调主指标；数值 24px 等宽） |
 | `.filter-bar` | 浅色工具条（浅底 + 边框 + 6px 圆角，输入 + 查询按钮自动换行） |
 | `.page-card` | 控制台白卡容器（边框 + 6px 圆角 + 16/20px 内边距 + 轻阴影） |
 | `.table-pagination` | 表格下方独立 `NPagination`（右对齐） |
@@ -148,8 +148,8 @@
 
 组件库默认外观的调整集中在 `themeOverrides`（单一来源，`NConfigProvider` 与 `utils/message.ts` 的离散 API 共用同一份），**页面里不要再重复设置**。已覆盖的关键项：
 
-- **表格**：13px、表头 12px/600 浅灰底（`#f7f8fa`）+ 下边框、单元格 padding 4/12px + 行高 20px（≈28px 行高）、表头 padding 6/12px、行 hover 极浅蓝（`#f4f8ff`，同 `--color-row-hover`）。
-- **控件三档高度与圆角**：Button / Input / InputNumber / Select / DatePicker / Radio 默认 32px、small 28px、tiny 24px，2px 圆角、13px 字号、`boxShadowFocus` 统一焦点环（`0 0 0 2px rgba(22, 93, 255, 0.15)`）；Tag 高 20/18px、2px 圆角——表格内 mini 控件不撑行。
+- **表格**：13px、表头 12px/600 浅灰底（`#f2f5fc`）+ 下边框、单元格 padding 4/12px + 行高 20px（≈28px 行高）、表头 padding 6/12px、行 hover 极浅蓝（`#edf4ff`，同 `--color-row-hover`）。
+- **控件三档高度与圆角**：Button / Input / InputNumber / Select / DatePicker / Radio 默认 32px、small 28px、tiny 24px，5px 圆角、13px 字号、`boxShadowFocus` 统一焦点环（`0 0 0 2px rgba(22, 93, 255, 0.15)`）；Tag 高 20/18px、5px 圆角——表格内 mini 控件不撑行。
 - **表单与描述列表**：表单标签 13px/500、反馈文案 12px；Descriptions 13px、`6px 10px` 紧凑内边距；Pagination 页码项 24/28px。
 - **弹层**：Modal / Drawer / Dialog 8px 圆角、标题 16px/600、抽屉 body padding 16/20px、统一遮罩投影；Message 卡片化样式（8px 圆角、最大宽 380px）。
 - **同源取值**：品牌色 `#165dff`（含 hover `#4080ff` / pressed `#0e42d2`）、成功/警告/错误色、字体链、body/卡片/表头底色全部对齐 variables.css，改令牌时两处同步。
@@ -192,13 +192,13 @@ import LobeIcon from '@/components/common/LobeIcon.vue'
 - **列表**：去掉浏览器默认 1em 边距，缩进 1.5em、行间距 3px。
 - **表格**：`display: block` 使宽表可横向滚动；表头浅灰底，数字 `tabular-nums`。
 - **代码**：代码块 12px 等宽、深色底（gray-800）；行内代码 12px、浅灰底（gray-200）。
-- **思维链块**：`warning-light` 底 + 半透明橙描边 + 可折叠头部，正文 12px/1.8 行高，限高 220px 内部滚动。
-- **消息底部**：token 用量行用 `--font-mono` 11px，与正文之间加细分割线；操作按钮悬停气泡时才显现。
+- **思维链块**：淡蓝灰底、细描边与可聚焦的折叠按钮，正文 12px/1.8 行高，限高 220px 内部滚动。
+- **消息底部**：token 用量行用 `--font-mono` 11px，与正文之间加细分割线；复制和重新生成入口常驻。
 
 ### 9.1 工坊布局与输入区
 
 - **两栏布局**：`views/studio/index.vue` 采用「左侧会话栏 + 右侧对话工作区」，不再保留独立右侧参数栏；窄屏会话栏收进抽屉，顶栏不再重复展示当前模型。
-- **输入卡片**：`ChatInput.vue` 用白色卡片统合 `ComposerMeta.vue`、附件区、文本输入与工具栏，`:focus-within` 显示焦点环；卡片位于内容轴底部，内容轴由 `--layout-studio-content`（760px）约束。
+- **输入卡片**：`ChatInput.vue` 用白色卡片统合 `ComposerMeta.vue`、附件区、文本输入与工具栏，`:focus-within` 显示焦点环；卡片位于内容轴底部，内容轴由 `--layout-studio-content`（824px）约束。
 - **模型与上下文**：模型切换和当前会话上下文水位放在输入卡片顶部。模型选择按 free / VIP 分组并使用 `LobeIcon`，无效模型回落到首个可用模型；模型选择按用户隔离保存到 localStorage。
 - **品牌表达**：工坊以 `--color-violet` 为页面强调色，用于欢迎标题、焦点态与克制的背景径向渐变；消息区 AI 头像使用模型品牌图标，不再用首字母占位。
 - **快速开始**：欢迎页固定展示 4 条自包含的真实任务，点击后逐字作为首条消息发送；不使用"这段 / 两个模型 / 一份表"等缺失上下文，不依赖用户先开启联网搜索。
@@ -206,7 +206,7 @@ import LobeIcon from '@/components/common/LobeIcon.vue'
 
 ### 9.2 模型广场筛选侧栏
 
-- **职责分离**：筛选侧栏只承担搜索、排序、分组、标签和能力筛选；管理员"添加模型"放在页头，不占据筛选区主按钮位置。
+- **职责分离**：搜索位于结果栏。筛选侧栏负责排序、分组、标签和能力筛选。管理员使用页头的「添加模型」。
 - **容器与层级**：桌面侧栏为贴齐页面左侧、全高的固定白色面板，仅保留右侧分隔线，不使用悬浮卡片的外边距、圆角或阴影；标题栏集中展示标题、生效条件和唯一关闭按钮，不用 01–05 序号与重复徽标制造噪音。窄屏才使用覆盖式抽屉。
 - **排序规则**：排序使用"字段 + 方向"合并的单一控件（如名称 A→Z / Z→A、输入价格低→高 / 高→低），不再拆成字段下拉与升降序单选组；置顶模型始终优先，清空筛选不改变排序。
 - **状态可见**：结果数、可单独移除的筛选 chip、一键清空和非默认排序始终显示在主内容区；侧栏收起后筛选仍然生效且状态不丢失。
@@ -265,7 +265,7 @@ src/theme/
 
 首页 `src/views/home/index.vue` 是全站唯一的全屏滑动页面：
 
-- 六屏结构：Hero → 模型广场 → 模型工坊 → 监控面板 → 控制台 → 开发文档（深色收尾）。每屏一个强调色（蓝/蓝/紫/绿/橙/深色）。
+- 六屏结构：Hero → 模型广场 → 模型工坊 → 监控面板 → 控制台 → 开发文档。六屏沿用浅色画布和蓝、紫、青光晕，文档屏用深色代码窗口凸显接入示例。
 - 字体：大标题（Hero/分屏）用 `--font-display`；眉题、屏码、指标数值用 `--font-mono`。
 - 交互：滚轮 / 触摸滑动 / ↑↓与PageUp/PageDown 键 / 右侧圆点导航（悬停出名称）/ 左下角 `01 / 06` 屏码。翻页由 JS 劫持（700ms 锁防连触）。
 - **≤768px 自动退化为普通纵向滚动**（桌面判定用 `min-width: 769px`，避免与侧栏 `max-width: 768px` 在 768px 同时生效），圆点与屏码隐藏；焦点在输入框/弹窗内时键盘不翻页（键盘监听识别语义弹层与 `*-modal` / `*-drawer` 容器）。

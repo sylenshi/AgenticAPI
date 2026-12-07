@@ -2,10 +2,10 @@
 
 <template>
   <div class="settings-page">
-    <header class="page-head">
+    <header class="page-head workspace-head">
       <h2>设置</h2>
       <p class="page-head-desc">
-        站点运行配置，保存后立即生效：阈值与 Agent 模型对后续请求/新会话生效，初始金额只影响之后新注册的账号
+        管理对话记录、维护 Agent 默认模型与新用户注册规则。
       </p>
     </header>
 
@@ -83,7 +83,9 @@
 
       <div class="settings-footer">
         <n-button type="primary" :loading="saving" :disabled="!hasChanges" @click="save">保存设置</n-button>
-        <span v-if="!hasChanges" class="settings-tip">暂无未保存的修改</span>
+        <span class="settings-tip" role="status">
+          {{ saving ? '正在保存' : hasChanges ? '有未保存的修改' : '暂无未保存的修改' }}
+        </span>
       </div>
     </div>
   </div>
@@ -175,7 +177,7 @@ async function save() {
     if (form.guestInitialBalance !== snapshot.guestInitialBalance) payload.guestInitialBalance = form.guestInitialBalance
     if (form.registerUserGroup !== snapshot.registerUserGroup) payload.registerUserGroup = form.registerUserGroup
     await updateSiteSettings(payload)
-    Message.success('设置已保存')
+    Message.success('已保存。阈值适用于后续调用，默认模型适用于新会话，注册设置适用于新账号。')
     await loadSettings()
   } catch (err) {
     Message.error(getErrorMessage(err, '设置保存失败'))
@@ -195,6 +197,10 @@ onMounted(() => {
   padding: var(--space-5) var(--space-6);
 }
 
+.settings-content {
+  max-width: 860px;
+}
+
 .settings-card {
   padding: var(--space-5) var(--space-6);
   margin-bottom: var(--space-4);
@@ -208,10 +214,17 @@ onMounted(() => {
 }
 
 .settings-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 164px minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+
+.settings-row .settings-tip {
+  grid-column: 2;
+  max-width: 52ch;
 }
 
 .settings-row:last-of-type {
@@ -239,10 +252,17 @@ onMounted(() => {
 }
 
 .settings-tip-block {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-2) 0 var(--space-4);
+  max-width: 62ch;
 }
 
 .settings-footer {
+  position: sticky;
+  bottom: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -258,10 +278,12 @@ onMounted(() => {
   }
 
   .settings-row {
-    flex-direction: column;
+    grid-template-columns: 1fr;
     align-items: stretch;
     gap: var(--space-2);
   }
+
+  .settings-row .settings-tip { grid-column: 1; }
 
   .settings-label {
     min-width: 0;

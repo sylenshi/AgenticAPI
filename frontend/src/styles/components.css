@@ -587,9 +587,7 @@
    页面局部只写自己特有的样式，避免同样的 CSS 在各页面复制。
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ── 页面标题区（2026-11 改版） ──
-   加大字号/字重拉开与卡片标题的层级；块级布局保证标题独占首行
-   （曾改为 flex 让标题与工具条同排，导致 UserList 等页错位，已回退）。 */
+/* ── 页面标题区 ── */
 .page-head {
   margin-bottom: var(--space-5);
 }
@@ -620,7 +618,7 @@
 
 /* ── 统计卡片（监控面板 / 概览等） ──
    auto-fit 自适应：3 张 / 4 张卡自动排布，页面不再反写列数；
-   白卡浮于浅灰底，彩色左脊线 + 等宽大号数值。 */
+   重点统计卡使用浅色渐变，数值采用等宽字体。 */
 .stat-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -631,17 +629,11 @@
 .stat-card {
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-left: 3px solid var(--stat-accent, var(--color-primary));
-  border-radius: var(--radius-lg);
-  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-panel);
+  padding: var(--space-4) var(--space-5);
   box-shadow: var(--shadow-card);
 }
 
-.stat-accent-green { --stat-accent: var(--color-success); }
-.stat-accent-orange { --stat-accent: var(--color-accent); }
-.stat-accent-violet { --stat-accent: var(--color-violet); }
-.stat-accent-cyan { --stat-accent: var(--color-cyan); }
-.stat-accent-gold { --stat-accent: var(--color-gold); }
 
 .stat-label {
   color: var(--color-text-secondary);
@@ -660,9 +652,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.stat-value-brand {
-  color: var(--stat-accent, var(--color-primary));
-}
 
 
 /* ── 筛选 / 工具栏（浅色工具条） ── */
@@ -728,20 +717,78 @@
 .page-card {
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-panel);
   padding: var(--space-4) var(--space-5);
   box-shadow: var(--shadow-card);
 }
 
-/* ── 共享容器统一交互态（2026-11 新增，统计卡不参与） ──
-   静止几乎无阴影（边框负责分隔），悬停最多 shadow-sm。
-   .stat-card 的彩色左脊线由 border-left 单独着色：若加 hover 的 border-color
-   会把脊线一起染灰，过渡动画也会让卡片"会动"，按产品要求统计卡保持静态。 */
-.page-card {
-  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+/* 监控与控制台共用的页头、重点指标、抽屉信息组 */
+.workspace-head {
+  padding: var(--space-5) var(--space-6);
+  background: var(--gradient-panel);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-panel);
 }
 
-.page-card:hover {
-  box-shadow: var(--shadow-sm);
-  border-color: var(--color-border-hover);
+.workspace-head h1,
+.workspace-head h2 {
+  margin-bottom: var(--space-1);
+}
+
+.stat-card.stat-feature {
+  border-color: var(--color-panel-border);
+  background: var(--gradient-feature);
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.section-heading h2,
+.section-heading h3 {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+}
+
+.detail-section {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-white);
+}
+
+.detail-section h3 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+.detail-grid dt {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.detail-grid dd {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.detail-grid .numeric {
+  font-family: var(--font-mono);
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
 }

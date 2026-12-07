@@ -202,6 +202,7 @@ describe('Studio page (Naive UI)', () => {
     await flushPromises()
     expect(store.isStreaming).toBe(false)
     expect(store.currentMessages[1]?.content).toBe('')
+    expect(store.currentMessages[1]?.stopped).toBe(true)
   })
 
   it('regenerates from the same user context', async () => {
@@ -229,6 +230,7 @@ describe('ComposerMeta (Naive UI)', () => {
     await nextTick()
 
     const select = wrapper.getComponent(NSelectStub)
+    expect(wrapper.get('.context-value').text()).toBe(`0 / ${(128000).toLocaleString()}`)
     expect(select.props('options')).toEqual([
       { label: '免费模型', children: [{ label: 'model-2', value: 'model-2', icon: 'OpenAI' }] },
       { label: 'VIP 模型', children: [{ label: 'model-1', value: 'model-1', icon: 'OpenAI' }] },

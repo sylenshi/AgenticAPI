@@ -358,7 +358,10 @@ describe('ModelCard (Naive UI)', () => {
       global: { stubs: globalStubs },
     })
 
-    expect(wrapper.findComponent(NTagStub).props('type')).toBe('success')
+    const tags = wrapper.get('.model-tags').findAllComponents(NTagStub)
+    expect(tags[0].props('type')).toBe('success')
+    expect(tags.map(tag => tag.text())).toEqual(['免费使用', '旗舰', '对话'])
+    expect(wrapper.get('.model-card').classes()).toContain('is-pin')
     const buttons = wrapper.findAllComponents(NButtonStub)
     await buttons[0].trigger('click')
     await flushPromises()
@@ -370,6 +373,13 @@ describe('ModelCard (Naive UI)', () => {
 
     await buttons[2].trigger('click')
     expect(wrapper.emitted('detail')).toEqual([[mocks.models[0]]])
+
+    expect(wrapper.get('.model-name').attributes('title')).toBe(mocks.models[0].name)
+    expect(wrapper.findAll('.model-price dt').map(label => label.text())).toEqual(['输入', '缓存', '输出'])
+    expect(wrapper.get('.model-price').text()).not.toContain('百万 Token')
+    await wrapper.setProps({ model: { ...mocks.models[0], isRequestMode: true, perRequestPrice: 0.25 } })
+    expect(wrapper.get('.model-price-single dt').text()).toBe('每次请求')
+    expect(wrapper.get('.model-price-single dd').text()).toBe('¥0.25')
   })
 
   it('opens login when an anonymous visitor tries to probe', async () => {
@@ -394,24 +404,40 @@ describe('Model drawers (Naive UI)', () => {
     })
 
     await wrapper.setProps({ show: true })
-    const form = wrapper.findComponent(ModelConfigFormStub).props('form')
+    const form = wrapper.findComponent(ModelConfigFormStub).props('form') as modelInfoSchema
     expect(form).toMatchObject({
       name: mocks.models[0].name,
       contextLength: mocks.models[0].contextLength,
       maxTokens: mocks.models[0].maxTokens,
       channels: ['channel-a'],
     })
-    expect(wrapper.find('.drawer-header').text()).toContain('模型详情：model-1')
-    expect(wrapper.find('.drawer-footer').exists()).toBe(true)
+    expect(wrapper.get('.drawer-title').text()).toBe('model-1')
+    expect(wrapper.find('.drawer-footer').exists()).toBe(false)
     expect(wrapper.findComponent(NTabPaneStub).attributes('data-tab')).toBe('detail')
 
+    const tabs = wrapper.getComponent(NTabsStub)
+    tabs.vm.$emit('update:value', 'example')
+    await nextTick()
+    expect(wrapper.find('.drawer-footer').exists()).toBe(false)
+    tabs.vm.$emit('update:value', 'config')
+    await nextTick()
     const buttons = wrapper.findAllComponents(NButtonStub)
     const deleteButton = buttons.find((button) => button.text() === '删除模型')!
     const saveButton = buttons.find((button) => button.text() === '保存配置')!
+    expect(saveButton.props('disabled')).toBe(true)
+    form.description = '已编辑的模型描述'
+    await nextTick()
+    expect(saveButton.props('disabled')).toBe(false)
+    await wrapper.setProps({ saving: true })
+    expect(saveButton.props('disabled')).toBe(true)
+    await wrapper.setProps({ saving: false })
     await deleteButton.trigger('click')
     expect(wrapper.emitted('delete')).toEqual([[mocks.models[0].name]])
     await saveButton.trigger('click')
-    expect(wrapper.emitted('save')).toEqual([[expect.objectContaining({ name: mocks.models[0].name })]])
+    expect(wrapper.emitted('save')).toEqual([[expect.objectContaining({
+      name: mocks.models[0].name,
+      description: '已编辑的模型描述',
+    })]])
   })
 
   it('resets the add form on reopen and validates the model name', async () => {

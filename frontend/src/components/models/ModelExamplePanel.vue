@@ -9,11 +9,11 @@
     </p>
 
     <!-- 接入信息：第三方工具只认这三项，逐项复制即可 -->
-    <div class="access-card">
+    <div class="access-card" aria-label="接入参数" role="group">
       <div class="access-row">
         <span class="access-label">Base URL</span>
         <span class="access-value" :title="relayBaseUrl">{{ relayBaseUrl }}</span>
-        <n-button class="access-copy" quaternary size="tiny"
+        <n-button class="access-copy" aria-label="复制 Base URL" quaternary size="tiny"
                   @click="copyText(relayBaseUrl, 'Base URL 已复制')">
           <template #icon>
             <CopyOutline/>
@@ -25,7 +25,7 @@
         <span class="access-value" :class="{'is-placeholder': !userApiKey}" :title="displayApiKey">
           {{ displayApiKey }}
         </span>
-        <n-button class="access-copy" quaternary size="tiny" :disabled="!userApiKey"
+        <n-button class="access-copy" aria-label="复制 API 密钥" quaternary size="tiny" :disabled="!userApiKey"
                   @click="copyText(userApiKey, 'API Key 已复制')">
           <template #icon>
             <CopyOutline/>
@@ -35,7 +35,7 @@
       <div class="access-row">
         <span class="access-label">模型名称</span>
         <span class="access-value" :title="model?.name">{{ model?.name }}</span>
-        <n-button class="access-copy" quaternary size="tiny"
+        <n-button class="access-copy" aria-label="复制模型名称" quaternary size="tiny"
                   @click="copyText(model?.name || '', '模型名称已复制')">
           <template #icon>
             <CopyOutline/>
@@ -45,20 +45,18 @@
     </div>
     <p class="access-hint">{{ apiKeyHint }}</p>
 
-    <!-- 调用示例：curl / Python 切换，请求体 JSON 格式化缩进 -->
-    <n-radio-group v-model:value="exampleLang" size="small" class="example-lang">
-      <n-radio-button value="curl">curl</n-radio-button>
-      <n-radio-button value="python">Python</n-radio-button>
-    </n-radio-group>
-    <pre class="example-code">{{ exampleCode }}</pre>
-
-    <div class="example-actions">
-      <n-button size="small" @click="copyExampleCode">
-        <template #icon>
-          <CopyOutline/>
-        </template>
-        复制示例
-      </n-button>
+    <div class="example-window">
+      <div class="example-actions">
+        <n-radio-group v-model:value="exampleLang" size="small" aria-label="示例语言">
+          <n-radio-button value="curl">curl</n-radio-button>
+          <n-radio-button value="python">Python</n-radio-button>
+        </n-radio-group>
+        <n-button size="small" @click="copyExampleCode">
+          <template #icon><CopyOutline/></template>
+          复制示例
+        </n-button>
+      </div>
+      <pre class="example-code">{{ exampleCode }}</pre>
     </div>
     <!-- 模型连通性拨测已移到模型广场卡片右上角的闪电按钮（原"测试连接"入口） -->
   </div>
@@ -200,7 +198,9 @@ const copyExampleCode = () => {
 /* 接入信息卡片：Base URL / API Key / 模型名称 三行，逐项复制 */
 .access-card {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-panel);
+  background: var(--color-white);
+  overflow: hidden;
 }
 
 .access-row {
@@ -252,27 +252,30 @@ const copyExampleCode = () => {
   color: var(--color-text-muted);
 }
 
-/* 示例语言切换与操作按钮 */
-.example-lang {
-  margin-bottom: var(--space-2);
+
+.example-window {
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
 }
 
 .example-actions {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-white);
 }
 
 .example-code {
-  padding: 12px;
-  margin: 0 0 12px;
-  background: var(--color-gray-800);
+  padding: var(--space-4);
+  margin: 0;
+  background: var(--color-code-surface);
   color: var(--color-gray-100);
-  border-radius: var(--radius-lg);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   line-height: 1.7;
   overflow-x: auto;
-  white-space: pre-wrap;
-  word-break: break-all;
 }
 </style>

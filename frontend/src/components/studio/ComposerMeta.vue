@@ -21,10 +21,10 @@
             <template #trigger>
                 <div class="context-preview" :class="{warning: contextPercent >= 80}">
                     <div class="context-head">
-                        <span class="context-label">上下文</span>
-                        <span class="context-value">{{ sessionTotal.toLocaleString() }} / {{ maxTokensLimit.toLocaleString() }}</span>
+                        <span class="context-label">文本上下文估算</span>
+                        <span class="context-value">{{ contextEstimate.toLocaleString() }} / {{ contextLimit?.toLocaleString() ?? '未知' }}</span>
                     </div>
-                    <div class="context-track">
+                    <div v-if="contextLimit" class="context-track">
                         <span class="context-fill" :style="{width: contextPercent + '%'}"></span>
                     </div>
                 </div>
@@ -87,10 +87,24 @@ function handleModelChange(value: string) {
     studioStore.persistModel()
 }
 
-const maxTokensLimit = computed(() => {
-    const limit = selectedModel.value?.maxTokens
-    return limit && limit > 0 ? limit : 32768
+const contextLimit = computed(() => {
+    const limit = selectedModel.value?.contextLength
+    return limit && Number.isFinite(limit) && limit > 0 ? limit : null
 })
+
+// 文本估算与实际分词依模型而异，图片开销也依上游计算规则而异。
+function estimateTextTokens(text: string) {
+    const otherCharacters = text.replace(/[\x00-\x7f]/g, '').length
+    return Math.ceil((text.length - otherCharacters) / 4) + otherCharacters
+}
+
+const contextEstimate = computed(() => studioStore.contextMessages.reduce((total, {content}) => {
+    const textTokens = typeof content === 'string' ? estimateTextTokens(content)
+        : content.reduce((sum, part) => sum + (part.type === 'text' ? estimateTextTokens(part.text) : 0), 0)
+    return total + 4 + textTokens
+}, 0))
+const contextPercent = computed(() => contextLimit.value
+    ? Math.min(100, Math.round(contextEstimate.value / contextLimit.value * 100)) : 0)
 
 const sessionMessages = computed(() => studioStore.currentSession?.messages ?? [])
 const sessionIn = computed(() => sessionMessages.value.reduce((sum, m) => sum + (m.usage?.promptTokens ?? 0), 0))
@@ -98,10 +112,8 @@ const sessionOut = computed(() => sessionMessages.value.reduce((sum, m) => sum +
 const sessionElapsed = computed(() =>
     (sessionMessages.value.reduce((sum, m) => sum + (m.usage?.elapsedMs ?? 0), 0) / 1000).toFixed(1),
 )
-const sessionTotal = computed(() => sessionIn.value + sessionOut.value)
-const contextPercent = computed(() => Math.min(100, Math.round(sessionTotal.value / maxTokensLimit.value * 100)))
 const contextTooltip = computed(() =>
-    `本次会话 ${sessionIn.value.toLocaleString()} in · ${sessionOut.value.toLocaleString()} out · ${sessionElapsed.value} s`,
+    `当前会话文本估算，图片用量单独计算。会话累计用量：${sessionIn.value.toLocaleString()} 输入 · ${sessionOut.value.toLocaleString()} 输出 · ${sessionElapsed.value} 秒`,
 )
 
 // 模型列表加载后 / 切换用户后：当前选择无效时回落到第一个可用模型
@@ -126,7 +138,7 @@ watch(
     gap: var(--space-4);
     padding: var(--space-2) var(--space-3);
     border-bottom: 1px solid var(--color-border-subtle);
-    background: var(--color-bg-subtle);
+    background: var(--color-panel-tint);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 

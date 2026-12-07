@@ -82,9 +82,15 @@ describe('router guard smoke', () => {
   it('restores missing user info before allowing a protected route', async () => {
     const store = useUserStore()
     store.token = 'token-1'
-    mocks.getUserInfo.mockResolvedValue({ data: adminInfo })
+    let respond!: (response: { data: typeof adminInfo }) => void
+    mocks.getUserInfo.mockReturnValue(new Promise(resolve => { respond = resolve }))
+    const headerRequest = store.fetchUserInfo()
+    const navigation = router.push('/dashboard/keys')
+    await vi.waitFor(() => expect(routePending.value).toBe(true))
 
-    await router.push('/dashboard/keys')
+    expect(mocks.getUserInfo).toHaveBeenCalledTimes(1)
+    respond({ data: adminInfo })
+    await Promise.all([headerRequest, navigation])
 
     expect(mocks.getUserInfo).toHaveBeenCalledTimes(1)
     expect(store.userInfo).toEqual(adminInfo)

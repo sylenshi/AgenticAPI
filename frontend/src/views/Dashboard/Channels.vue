@@ -3,9 +3,10 @@
 <template>
   <div class="channels-page">
     <!-- 【顶部操作栏】标题、搜索框、操作按钮 -->
-    <header class="page-head">
+    <header class="page-head workspace-head">
       <h2>渠道配置</h2>
-      <div class="action-bar">
+      <p class="page-head-desc">{{ filteredChannels.length }} 个渠道</p>
+      <div class="filter-bar action-bar">
         <n-input v-model:value="searchKeyword" placeholder="搜索渠道名称" clearable class="search-box">
           <template #prefix>
             <SearchOutline/>
@@ -37,7 +38,7 @@
           :row-key="(row: channelInfoSchema) => row.channelName"
           :bordered="true"
           :pagination="false"
-          :scroll-x="900"
+          :scroll-x="980"
           size="small"
       />
     </div>
@@ -63,8 +64,8 @@
         <div class="drawer-body">
           <n-form :model="channelForm" label-placement="top">
             <!-- 基本信息 -->
-            <div class="config-section">
-              <h5>基本信息</h5>
+            <div class="detail-section">
+              <h3>连接与凭证</h3>
               <n-form-item label="渠道名称">
                 <!-- 编辑模式下渠道名称不可修改（后端不允许更新 channel_name） -->
                 <n-input
@@ -85,6 +86,9 @@
                     clearable
                 />
               </n-form-item>
+            </div>
+            <div class="detail-section">
+              <h3>模型</h3>
               <n-form-item label="支持模型">
                 <div class="tag-input-wrap">
                   <n-tag
@@ -117,11 +121,9 @@
               </n-form-item>
             </div>
 
-            <n-divider/>
-
             <!-- 运行参数 -->
-            <div class="config-section">
-              <h5>运行参数</h5>
+            <div class="detail-section">
+              <h3>运行参数</h3>
               <n-form-item label="状态">
                 <n-switch v-model:value="channelForm.status"/>
                 <span class="switch-hint">{{ channelForm.status ? '启用' : '禁用' }}</span>
@@ -166,7 +168,6 @@ import {h, ref, reactive, computed, onMounted} from 'vue'
 import {
   NButton,
   NDataTable,
-  NDivider,
   NDrawer,
   NForm,
   NFormItem,
@@ -186,27 +187,36 @@ import type {channelInfoSchema} from '@/types'
 /** ═══════════ 列表与筛选 ═══════════ */
 
 const columns: DataTableColumns<channelInfoSchema> = [
-  {title: '渠道名称', key: 'channelName', width: 150},
+  {title: '渠道名称', key: 'channelName', width: 170, ellipsis: {tooltip: true},
+    render: (row) => h('strong', row.channelName)},
   {
     title: '状态',
     key: 'status',
-    width: 80,
+    width: 105,
     align: 'center',
     // 单向绑定，切换时调接口，成功后才更新本地状态
     render: (row) =>
         h(NSwitch, {
           value: row.status,
+          size: 'small',
+          'aria-label': `切换渠道 ${row.channelName} 状态`,
           'onUpdate:value': (val: boolean) => handleStatusChange(row, val),
-        }),
+        }, {checked: () => '启用', unchecked: () => '停用'}),
   },
-  {title: 'Base URL', key: 'baseUrl', minWidth: 220, ellipsis: {tooltip: true}},
+  {title: 'Base URL', key: 'baseUrl', width: 230, ellipsis: {tooltip: true},
+    render: (row) => h('code', row.baseUrl)},
   {
     title: '支持模型',
     key: 'supportModels',
-    minWidth: 180,
-    ellipsis: {tooltip: true},
-    // 数组按文本展示，悬浮 tooltip 查看全文
-    render: (row) => (row.supportModels ?? []).join(','),
+    width: 245,
+    render: (row) => {
+      const models = row.supportModels ?? []
+      if (!models.length) return '—'
+      return h('div', {class: 'channel-models', title: models.join('、')}, [
+        ...models.slice(0, 2).map(name => h(NTag, {size: 'small', title: name}, {default: () => name})),
+        models.length > 2 ? h('span', `+${models.length - 2}`) : null,
+      ])
+    },
   },
   {title: '超时(秒)', key: 'timeout', width: 100, align: 'center'},
   {
@@ -412,6 +422,26 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.channel-models {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.channel-models > * {
+  max-width: 94px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drawer-header {
+  background: var(--gradient-panel);
+}
+
+.drawer-body {
+  background: var(--color-workspace);
+}
+
 .channels-page {
   padding: var(--space-5) var(--space-6);
 }
@@ -480,16 +510,7 @@ onMounted(() => {
 }
 
 /* 抽屉表单 */
-.config-section {
-  margin-bottom: var(--space-2);
-}
 
-.config-section h5 {
-  margin: 0 0 var(--space-3);
-  color: var(--color-text);
-  font-weight: var(--font-semibold);
-  font-size: var(--text-sm);
-}
 
 .unit {
   margin-left: var(--space-2);

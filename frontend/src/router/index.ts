@@ -142,17 +142,14 @@ const router = createRouter({
 // 路由切换加载态：守卫里有 await（刷新后回源用户信息）时导航会挂起一段时间，
 // App.vue 的顶部进度条消费它给可见反馈，避免目标内容区看起来像"假死"
 export const routePending = ref(false)
+export const routeError = ref<string | null>(null)
+let authCheckId = 0
 
-async function ensureUserInfo(userStore: ReturnType<typeof useUserStore>) {
-    // 刷新页面后 store 里只有令牌没有用户信息，先拉一次（令牌无效会被拦截器清理并弹登录框）
-    if (userStore.token && !userStore.userInfo) {
-        await userStore.fetchUserInfo().catch(() => undefined)
-    }
-    return userStore.userInfo
-}
-
-router.beforeEach(async (to) => {
-    routePending.value = true
+router.beforeEach(async (to, from) => {
+    const checkId = ++authCheckId
+    const initialNavigation = from.matched.length === 0
+    routePending.value = false
+    routeError.value = null
     try {
         const userStore = useUserStore()
         // requiresAuth 由父路由声明，子路由自动继承（控制台与监控面板都需要登录）
@@ -160,20 +157,32 @@ router.beforeEach(async (to) => {
 
         if (!userStore.token) {
             userStore.openAuthDialog('login', to.fullPath)
-            return false
+            return initialNavigation ? '/home' : false
         }
 
-        const info = await ensureUserInfo(userStore)
-        if (!info) return false // 令牌已失效，拦截器已清理登录态并弹出登录框
+        if (!userStore.userInfo) {
+            routePending.value = true
+            await userStore.fetchUserInfo()
+        }
+        if (checkId !== authCheckId) return false
+        if (!userStore.token) {
+            userStore.openAuthDialog('login', to.fullPath)
+            return initialNavigation ? '/home' : false
+        }
 
-        if (to.meta.requiresAdmin && !info.isAdmin) {
-            Message.warning('需要管理员权限')
+        if (!userStore.userInfo) {
+            if (initialNavigation) routeError.value = to.fullPath
+            else Message.error('暂时无法获取用户信息，请重试')
             return false
+        }
+        if (to.meta.requiresAdmin && !userStore.userInfo.isAdmin) {
+            Message.warning('需要管理员权限')
+            return initialNavigation ? '/home' : false
         }
         return true
     } finally {
         // 无论放行还是中断都要熄掉进度条（被 return false 中断的导航不触发 afterEach）
-        routePending.value = false
+        if (checkId === authCheckId) routePending.value = false
     }
 })
 

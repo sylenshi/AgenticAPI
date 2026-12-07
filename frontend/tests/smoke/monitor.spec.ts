@@ -234,7 +234,9 @@ describe('Monitor page (Naive UI)', () => {
     await flushPromises()
     emptyWrapper.getComponent(NTabsStub).vm.$emit('update:value', 'stats')
     await flushPromises()
-    expect(emptyWrapper.getComponent(NEmptyStub).props('description')).toBe('所选时间范围内暂无调用数据')
+    expect(emptyWrapper.findAll('.chart-placeholder').map(cell => cell.text())).toEqual(
+      Array(4).fill('所选时间范围内暂无数据'),
+    )
   })
 
   it('keeps API failures in the shared message layer', async () => {

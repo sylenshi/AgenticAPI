@@ -72,10 +72,12 @@ describe('ChatMessages (Naive UI)', () => {
     expect(wrapper.get('.markdown-body').html()).toContain('<strong>world</strong>')
     expect(wrapper.get('.assistant-name').text()).toBe('model-a')
     expect(wrapper.get('.search-text').text()).toContain('正在联网搜索：vue')
-    expect(wrapper.get('.message-usage').text()).toContain('3 in · 2 out · 1.5 s')
+    expect(wrapper.get('.message-usage').text()).toContain('输入 3 · 输出 2 Token · 1.5 秒')
     expect(wrapper.get('.reasoning-text').attributes('style')).toContain('display: none')
+    expect(wrapper.get('button.reasoning-header').attributes('aria-expanded')).toBe('false')
 
     await wrapper.get('.reasoning-header').trigger('click')
+    expect(wrapper.get('button.reasoning-header').attributes('aria-expanded')).toBe('true')
     expect(wrapper.get('.reasoning-text').attributes('style') ?? '').not.toContain('display: none')
   })
 

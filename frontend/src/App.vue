@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import { NConfigProvider } from 'naive-ui'
+import { NButton, NConfigProvider, NResult, NSkeleton } from 'naive-ui'
+import { useRoute, useRouter } from 'vue-router'
 import { naiveConfigProviderProps } from '@/theme/naive'
 import { useModelListStore } from '@/stores/modelList'
 import { useSiteStore } from '@/stores/site'
 import { useUserStore } from '@/stores/user'
-import { routePending } from '@/router'
+import { routeError, routePending } from '@/router'
 import AppHeader from '@/layouts/AppHeader.vue'
 
 // 挂载的时候，加载模型列表，这样不管用户从哪个页面进入，都能看到最新的模型列表
@@ -23,8 +24,10 @@ onMounted(() => {
 
 // 若本地存有令牌，拉取一次用户信息（校验令牌有效性，并回填导航栏显示的昵称）
 const userStore = useUserStore()
+const route = useRoute()
+const router = useRouter()
 onMounted(() => {
-  userStore.fetchUserInfo()
+  if (!userStore.userInfo && !routeError.value) void userStore.fetchUserInfo()
 })
 </script>
 
@@ -37,7 +40,18 @@ onMounted(() => {
 
     <!-- 【页面】页面内容区域（路由实现） -->
     <main class="app-main">
-      <RouterView></RouterView>
+      <section v-if="routePending && !route.matched.length" class="route-state" role="status" aria-busy="true">
+        <p>正在核验登录状态…</p>
+        <n-skeleton width="40%" height="24px" />
+        <n-skeleton text :repeat="3" />
+      </section>
+      <n-result v-else-if="routeError" class="route-state" status="error" title="暂时无法打开页面"
+                description="暂时无法获取用户信息，请重试。">
+        <template #footer>
+          <n-button type="primary" @click="router.push(routeError)">重试</n-button>
+        </template>
+      </n-result>
+      <RouterView v-else />
     </main>
   </n-config-provider>
 </template>
@@ -48,6 +62,12 @@ onMounted(() => {
   width: 100%;
   height: calc(100vh - var(--layout-header-height));
   overflow: hidden;
+}
+
+.route-state {
+  width: min(580px, 100%);
+  margin: var(--space-8) auto;
+  padding: var(--space-4);
 }
 
 /* 顶部路由切换进度条（自绘细线，无第三方依赖） */

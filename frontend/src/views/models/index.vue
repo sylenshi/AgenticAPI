@@ -4,7 +4,7 @@
 
 <template>
   <div class="models-page">
-    <!-- 【左侧筛选侧栏】搜索 / 分组 / 标签 / 能力筛选 -->
+    <!-- 排序、分组、标签和能力筛选 -->
     <ModelFilterAside
         id="model-filter-aside"
         ref="filterAsideRef"
@@ -28,10 +28,9 @@
 
     <!-- 【右侧主内容】标题、筛选状态、卡片网格、翻页器 -->
     <div class="models-content">
-      <header class="page-head models-head">
+      <header class="page-head workspace-head models-head">
         <div class="models-heading">
           <div class="models-heading-copy">
-            <div class="models-eyebrow"><span></span>MODEL MARKETPLACE</div>
             <h1>模型广场</h1>
             <p class="page-head-desc">
               本站已启用 <span class="models-count">{{ totalModelNumber }}</span> 个模型，含
@@ -47,6 +46,10 @@
 
       <!-- 筛选状态条：结果数与已选条件始终可见，侧栏收起也不丢失筛选上下文 -->
       <div class="models-toolbar">
+        <n-input v-model:value="pageInfo.currentModelName" class="model-search"
+                 placeholder="搜索模型名称" :input-props="{ 'aria-label': '搜索模型名称' }" clearable>
+          <template #prefix><n-icon :component="SearchOutline" /></template>
+        </n-input>
         <div class="toolbar-summary">
           <span class="toolbar-count">{{ filteredModelNumber }} 个结果</span>
           <span v-if="activeFilterCount" class="toolbar-active-count">{{ activeFilterCount }} 项筛选生效</span>
@@ -101,6 +104,7 @@
       <ModelDetailDrawer
           v-model:show="configDrawerVisible"
           :model="currentModel"
+          :saving="savingConfig"
           :channel-name-list="channelNameList"
           @save="handleSaveConfig"
           @delete="handleDeleteModel"
@@ -119,8 +123,8 @@
 <script setup lang="ts">
 
 import {reactive, ref, computed, watch, nextTick, onMounted, onBeforeUnmount} from 'vue'
-import {NButton, NEmpty, NPagination, NTag} from 'naive-ui'
-import {AddOutline, FilterOutline} from '@vicons/ionicons5'
+import {NButton, NEmpty, NIcon, NInput, NPagination, NTag} from 'naive-ui'
+import {AddOutline, FilterOutline, SearchOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import {addModel, updateModel, deleteModel} from '@/api/models'
 import {getErrorMessage} from '@/api/request'
@@ -348,6 +352,7 @@ watch([sortField, sortOrder, () => pageInfo.currentModelName,
 // 详情抽屉相关状态
 const configDrawerVisible = ref(false)  // 详情抽屉是否可见
 const currentModel = ref<modelInfoSchema | null>(null)  // 当前正在选中的模型是哪一个
+const savingConfig = ref(false)
 
 // 添加模型弹窗相关状态
 const addModelDrawerVisible = ref(false)
@@ -359,22 +364,25 @@ const openModelDetail = (model: modelInfoSchema) => {
 }
 
 // 保存配置：详情抽屉抛出的表单快照，按模型名调更新接口
-const handleSaveConfig = (form: modelInfoSchema) => {
+const handleSaveConfig = async (form: modelInfoSchema) => {
+  if (savingConfig.value) return
   const modelName = currentModel.value?.name
   if (!modelName) {
     Message.error('未选择模型')
     return
   }
-  updateModel(modelName, form).then(
-      () => {
-        configDrawerVisible.value = false
-        modelList.loadTotalModels() // 刷新当前页的模型列表
-        Message.success('配置保存成功')
-      }
-  ).catch(err => {
+  savingConfig.value = true
+  try {
+    await updateModel(modelName, form)
+    configDrawerVisible.value = false
+    modelList.loadTotalModels()
+    Message.success('配置保存成功')
+  } catch (err) {
     console.error(err)
     Message.error(getErrorMessage(err, '配置保存失败'))
-  })
+  } finally {
+    savingConfig.value = false
+  }
 }
 
 // 添加模型：添加抽屉抛出的表单快照直接落库
@@ -441,7 +449,7 @@ onBeforeUnmount(() => {
   height: 100%;
   overflow: hidden;
   position: relative;
-  background: var(--color-bg-layout);
+  background: var(--color-workspace);
 }
 
 /* ── 右侧主内容列（滚动与内边距） ── */
@@ -457,9 +465,25 @@ onBeforeUnmount(() => {
 .models-head {
   max-width: 1440px;
   margin: 0 auto var(--space-4);
+  min-height: 152px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.models-head::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(62%, 670px);
+  background: url('@/assets/illustrations/model-prism.webp') right 42% / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 52%);
+  pointer-events: none;
 }
 
 .models-heading {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -467,28 +491,10 @@ onBeforeUnmount(() => {
   width: 100%;
 }
 
-.models-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  letter-spacing: 0.12em;
-  color: var(--color-primary);
-}
-
-.models-eyebrow span {
-  width: 16px;
-  height: 2px;
-  border-radius: var(--radius-full);
-  background: var(--color-primary);
-}
-
 .models-head h1 {
   margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: var(--font-semibold);
+  font-size: var(--text-3xl);
+  font-weight: var(--font-bold);
   letter-spacing: -0.02em;
 }
 
@@ -516,6 +522,10 @@ onBeforeUnmount(() => {
   padding: 0 0 var(--space-3);
   margin: 0 auto var(--space-4);
   border-bottom: 1px solid var(--color-border);
+}
+
+.model-search {
+  width: min(100%, 290px);
 }
 
 .toolbar-summary {
@@ -596,7 +606,7 @@ onBeforeUnmount(() => {
 /* ── 卡片网格：不再写死 1076px 四列封顶，大屏自然增列、窄屏自然降列 ── */
 .model-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: var(--space-4);
   max-width: 1440px;
   margin-left: auto;

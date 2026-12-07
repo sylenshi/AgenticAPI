@@ -138,7 +138,7 @@ beforeEach(() => {
 })
 
 describe('dashboard keys and channels (Naive UI)', () => {
-  it('creates a key and keeps the table copy action on the shared feedback layer', async () => {
+  it('masks the displayed key and keeps the table copy action on the shared feedback layer', async () => {
     const wrapper = shallowMount(Keys, { global: { stubs: globalStubs } })
     await flushPromises()
 
@@ -151,7 +151,9 @@ describe('dashboard keys and channels (Naive UI)', () => {
 
     const columns = wrapper.getComponent(NDataTableStub).props('columns') as DataTableColumns<apiKeyItem>
     const keyColumn = columns.find((column) => column.key === 'key') as { render: (row: apiKeyItem) => { children: { props: { onClick: () => void } }[] } }
-    keyColumn.render(key).children[1].props.onClick()
+    const renderedKey = keyColumn.render(key)
+    expect(renderedKey.children[0]).toEqual(expect.objectContaining({children: '••••••••'}))
+    renderedKey.children[1].props.onClick()
     expect(mocks.copyText).toHaveBeenCalledWith('sk-test-key')
   })
 

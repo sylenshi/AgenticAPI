@@ -171,7 +171,7 @@ describe('AgentChat (Naive UI)', () => {
 
     expect(mocks.listSessions).toHaveBeenCalledTimes(1)
     expect(mocks.listMessages).toHaveBeenCalledWith(1)
-    expect(wrapper.get('.chat-title').text()).toBe('现有会话')
+    expect(wrapper.get('.chat-title h3').text()).toBe('现有会话')
     expect(wrapper.getComponent(NProgressStub).props()).toMatchObject({ percentage: 80, status: 'warning' })
     expect(wrapper.findAllComponents(NSelectStub)[0].props('options')).toEqual([
       { label: 'model-a', value: 'model-a' },

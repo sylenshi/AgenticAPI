@@ -20,11 +20,12 @@
 
                     <!-- 助手消息：模型身份行 + 左对齐白底气泡 -->
                     <div v-else class="assistant-block">
-                        <div v-if="modelName" class="assistant-identity">
+                        <div v-if="modelName || !showRegenerate" class="assistant-identity">
                             <span class="assistant-avatar">
-                                <LobeIcon :name="modelIcon" :fallback="modelName" :size="18"/>
+                                <LobeIcon v-if="modelName" :name="modelIcon" :fallback="modelName" :size="18"/>
+                                <HardwareChipOutline v-else class="assistant-agent-icon" aria-hidden="true"/>
                             </span>
-                            <span class="assistant-name">{{ modelName }}</span>
+                            <span class="assistant-name">{{ modelName || '维护 Agent' }}</span>
                             <span class="assistant-time">{{ formatClock(msg.createTime) }}</span>
                         </div>
                         <div class="bubble assistant-bubble">
@@ -47,33 +48,43 @@
 
                             <!-- 思维链默认折叠，避免整块橙色推理文本压住正文 -->
                             <div v-if="msg.reasoning" class="reasoning-block">
-                                <div class="reasoning-header" @click="toggleReasoning(msg.id)">
+                                <button type="button" class="reasoning-header"
+                                        :aria-expanded="expandedReasoning.has(msg.id)"
+                                        :aria-controls="`reasoning-${msg.id}`" @click="toggleReasoning(msg.id)">
                                     <span class="reasoning-title">
                                         思维链 <span class="reasoning-state">· {{ expandedReasoning.has(msg.id) ? '展开中' : '已折叠' }}（{{ reasoningSize(msg.reasoning) }}）</span>
                                     </span>
                                     <span class="reasoning-action">{{ expandedReasoning.has(msg.id) ? '收起 ⌃' : '展开 ⌄' }}</span>
-                                </div>
-                                <pre v-show="expandedReasoning.has(msg.id)" class="reasoning-text">{{ msg.reasoning }}</pre>
+                                </button>
+                                <pre v-show="expandedReasoning.has(msg.id)" :id="`reasoning-${msg.id}`"
+                                     class="reasoning-text">{{ msg.reasoning }}</pre>
                             </div>
 
                             <!-- 正文：空且流式中显示光标占位 -->
                             <div v-if="msg.content" class="markdown-body" v-html="renderMarkdown(msg.content)"></div>
-                            <span v-else-if="isStreaming && index === messages.length - 1" class="stream-cursor"></span>
+                            <span v-else-if="!showGenerationStatus && isStreaming && index === messages.length - 1"
+                                  class="stream-cursor" aria-hidden="true"></span>
+                            <div v-if="showGenerationStatus && isStreaming && index === messages.length - 1
+                                       && !msg.error && searchingQuery(msg) === null" class="message-status is-generating" role="status">
+                                {{ msg.content ? '正在生成回复…' : msg.reasoning ? '正在思考…' : '正在等待模型回复…' }}
+                            </div>
+                            <div v-else-if="msg.stopped && !msg.error" class="message-status" role="status">已停止生成</div>
 
                             <!-- 错误提示 -->
                             <div v-if="msg.error" class="message-error">生成失败：{{ msg.error }}</div>
 
                             <!-- 用量与操作：统一等宽小字，去掉中英混排与双竖线 -->
-                            <div v-if="msg.content || msg.error" class="message-footer">
+                            <div v-if="msg.content || msg.error || msg.stopped" class="message-footer">
                                 <span v-if="msg.usage" class="message-usage">
-                                    {{ msg.usage.promptTokens }} in · {{ msg.usage.completionTokens }} out · {{ (msg.usage.elapsedMs / 1000).toFixed(1) }} s
+                                    输入 {{ msg.usage.promptTokens }} · 输出 {{ msg.usage.completionTokens }} Token · {{ (msg.usage.elapsedMs / 1000).toFixed(1) }} 秒
                                 </span>
                                 <span v-else></span>
                                 <span class="message-actions">
-                                    <n-button quaternary size="tiny" title="复制" aria-label="复制回复" @click="handleCopy(msg.content)">
+                                    <n-button v-if="msg.content" quaternary size="tiny" title="复制"
+                                              aria-label="复制回复" @click="handleCopy(msg.content)">
                                         <template #icon><CopyOutline/></template>
                                     </n-button>
-                                    <n-button v-if="showRegenerate && msg.content && index === messages.length - 1 && !isStreaming"
+                                    <n-button v-if="showRegenerate && index === messages.length - 1 && !isStreaming"
                                               quaternary size="tiny" title="重新生成" aria-label="重新生成回复" @click="emit('regenerate')">
                                         <template #icon><RefreshOutline/></template>
                                     </n-button>
@@ -87,9 +98,9 @@
 
         <!-- 回到底部悬浮按钮（在滚动区外，覆盖在下方） -->
         <transition name="fade">
-            <button v-if="showScrollBtn" class="scroll-bottom-btn" title="回到底部"
+            <button v-if="showScrollBtn" type="button" class="scroll-bottom-btn"
                     @click="scrollToBottom(true)">
-                <ArrowDownOutline/>
+                <ArrowDownOutline aria-hidden="true"/> 回到底部
             </button>
         </transition>
     </div>
@@ -98,7 +109,7 @@
 <script setup lang="ts">
 import {nextTick, ref, reactive, watch, computed, onMounted} from 'vue'
 import {NImage, NButton} from 'naive-ui'
-import {ArrowDownOutline, CopyOutline, RefreshOutline, SearchOutline} from '@vicons/ionicons5'
+import {ArrowDownOutline, CopyOutline, HardwareChipOutline, RefreshOutline, SearchOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import MarkdownIt from 'markdown-it'
 import LobeIcon from '@/components/common/LobeIcon.vue'
@@ -111,6 +122,7 @@ const props = withDefaults(defineProps<{
     isStreaming: boolean
     /** 是否显示"重新生成"按钮（工坊 true；维护 Agent 页无此语义传 false，避免死按钮） */
     showRegenerate?: boolean
+    showGenerationStatus?: boolean
     /** 当前模型名：传入时显示模型身份行与用户时间戳（维护 Agent 页不传，保持原样） */
     modelName?: string
     /** 当前模型图标：仅工坊传入，用于助手头像品牌标识 */
@@ -261,11 +273,11 @@ onMounted(() => {
     padding: var(--space-5) 0;
 }
 
-/* 与欢迎页、输入区共用 720px 内容轴 */
+/* 与欢迎页、输入区共用内容轴 */
 .messages-inner {
     max-width: var(--layout-studio-content);
     margin: 0 auto;
-    padding: 0 var(--space-5);
+    width: min(calc(100% - var(--space-5) * 2), var(--layout-studio-content));
 }
 
 .message-row {
@@ -300,7 +312,7 @@ onMounted(() => {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    height: 24px;
+    min-height: 32px;
     margin-bottom: var(--space-2);
 }
 
@@ -308,11 +320,17 @@ onMounted(() => {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: 32px;
+    height: 32px;
     border-radius: var(--radius-md);
     background: var(--color-violet-lighter);
     color: var(--color-text-secondary);
+}
+
+.assistant-agent-icon {
+    width: 17px;
+    height: 17px;
+    color: var(--color-violet);
 }
 
 .assistant-name {
@@ -329,8 +347,8 @@ onMounted(() => {
 }
 
 .bubble {
-    border-radius: var(--radius-lg);
-    padding: 12px 14px;
+    border-radius: var(--radius-panel);
+    padding: var(--space-3) var(--space-4);
     max-width: 100%;
     font-size: var(--text-sm);
     line-height: 1.7;
@@ -359,7 +377,7 @@ onMounted(() => {
 /* 助手气泡改白底描边：与浅灰画布分层，不再是一块灰矩形 */
 .assistant-bubble {
     background: var(--color-white);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-panel-border);
     border-top-left-radius: var(--radius-sm);
     width: 100%;
 }
@@ -409,16 +427,20 @@ onMounted(() => {
     margin-bottom: var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
-    background: var(--color-bg-subtle);
+    background: var(--color-panel-tint);
     overflow: hidden;
 }
 
 .reasoning-header {
     display: flex;
+    width: 100%;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
     padding: 7px 10px;
+    border: 0;
+    background: transparent;
+    text-align: left;
     font-size: var(--text-xs);
     color: var(--color-text-secondary);
     cursor: pointer;
@@ -427,6 +449,11 @@ onMounted(() => {
 
 .reasoning-header:hover {
     background: var(--color-gray-100);
+}
+
+.reasoning-header:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
 }
 
 .reasoning-state,
@@ -452,14 +479,14 @@ onMounted(() => {
    AI 输出的 markdown 里什么都可能有（大标题、嵌套列表、表格、代码块），
    全部收进统一的 13px 基调，任何块级元素都不吃浏览器默认样式。 */
 .markdown-body {
-    font-size: 13px;
-    line-height: 1.8;
+    font-size: var(--text-base);
+    line-height: 1.75;
     color: var(--color-text);
 }
 
 /* 段落：段间距 10px，首尾不吃外边距（否则气泡上下会显得空一半） */
 .markdown-body :deep(p) {
-    margin: 0 0 10px;
+    margin: 0 0 var(--space-3);
 }
 
 .markdown-body :deep(:first-child) {
@@ -497,6 +524,11 @@ onMounted(() => {
     padding-left: 1.5em;
 }
 
+.markdown-body :deep(ul) { list-style-type: disc; }
+.markdown-body :deep(ul ul) { list-style-type: circle; }
+.markdown-body :deep(ul ul ul) { list-style-type: square; }
+.markdown-body :deep(ol) { list-style-type: decimal; }
+
 .markdown-body :deep(li) {
     margin: 3px 0;
 }
@@ -522,7 +554,7 @@ onMounted(() => {
 .markdown-body :deep(pre) {
     margin: 10px 0;
     padding: 10px 14px;
-    background: var(--color-gray-800);
+    background: var(--color-code-surface);
     color: var(--color-gray-100);
     border-radius: var(--radius-md);
     overflow-x: auto;
@@ -539,7 +571,7 @@ onMounted(() => {
 .markdown-body :deep(.md-code) {
     margin: 10px 0;
     border-radius: var(--radius-md);
-    background: var(--color-gray-800);
+    background: var(--color-code-surface);
     overflow: hidden;
 }
 
@@ -649,6 +681,15 @@ onMounted(() => {
     50% { opacity: 0; }
 }
 
+.message-status {
+    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+}
+
+.markdown-body + .message-status {
+    margin-top: var(--space-2);
+}
+
 .message-error {
     margin-top: var(--space-2);
     padding: 6px 10px;
@@ -677,12 +718,22 @@ onMounted(() => {
 }
 
 .message-actions {
-    opacity: 0;
-    transition: opacity 0.15s;
+    display: inline-flex;
+    gap: var(--space-1);
 }
 
-.assistant-bubble:hover .message-actions {
-    opacity: 1;
+.is-generating {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.is-generating::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: var(--radius-full);
+    background: var(--color-violet);
 }
 
 /* 回到底部按钮（覆盖在滚动区下边缘中间） */
@@ -691,12 +742,13 @@ onMounted(() => {
     bottom: 12px;
     left: 50%;
     transform: translateX(-50%);
-    width: 36px;
-    height: 36px;
+    min-height: 36px;
+    padding: 0 var(--space-3);
     display: inline-flex;
+    gap: var(--space-1);
     align-items: center;
     justify-content: center;
-    border-radius: 50%;
+    border-radius: var(--radius-full);
     border: 1px solid var(--color-border);
     background: var(--color-white);
     box-shadow: var(--shadow-md);
@@ -704,6 +756,11 @@ onMounted(() => {
     font-size: 14px;
     color: var(--color-text-secondary);
     z-index: 5;
+}
+
+.scroll-bottom-btn svg {
+    width: 14px;
+    height: 14px;
 }
 
 .scroll-bottom-btn:hover {

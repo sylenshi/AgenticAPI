@@ -23,21 +23,21 @@ describe('Naive UI theme baseline', () => {
       bodyColor: '#f5f7fa',
       cardColor: '#ffffff',
       borderColor: '#e5e6eb',
-      borderRadius: '2px',
+      borderRadius: '5px',
       fontWeightStrong: '600',
     })
     expect(themeOverrides.Button).toMatchObject({
       heightTiny: '24px',
       heightSmall: '28px',
       heightMedium: '32px',
-      borderRadiusMedium: '2px',
+      borderRadiusMedium: '5px',
     })
     expect(themeOverrides.DataTable).toMatchObject({
       fontSizeSmall: '13px',
       lineHeight: '20px',
       thPaddingSmall: '6px 12px',
       tdPaddingSmall: '4px 12px',
-      tdColorHover: '#f4f8ff',
+      tdColorHover: '#edf4ff',
     })
     expect(themeOverrides.Message).toMatchObject({
       fontSize: '13px',
@@ -54,7 +54,7 @@ describe('Naive UI theme baseline', () => {
     expect(themeOverrides.Divider).toMatchObject({ color: '#e5e6eb' })
     expect(themeOverrides.Radio).toMatchObject({
       buttonHeightSmall: '28px',
-      buttonBorderRadius: '2px',
+      buttonBorderRadius: '5px',
       buttonColorActive: '#165dff',
     })
     expect(themeOverrides.Progress).toMatchObject({
@@ -64,7 +64,7 @@ describe('Naive UI theme baseline', () => {
       fillColorError: '#f53f3f',
     })
     expect(themeOverrides.DatePicker).toMatchObject({
-      itemBorderRadius: '2px',
+      itemBorderRadius: '5px',
       panelBorderRadius: '8px',
       itemColorActive: '#165dff',
     })

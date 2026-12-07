@@ -23,7 +23,7 @@ const chartRef = ref<HTMLDivElement>()
 let chart: echarts.ECharts | null = null
 
 // 曲线配色与 styles/variables.css 的项目令牌保持一致
-const PALETTE = ['#165DFF', '#00B42A', '#FF7D00', '#F53F3F', '#14C9C9', '#722ED1', '#F77234', '#F759AB']
+const PALETTE = ['#165DFF', '#722ED1', '#087E8B', '#B44811', '#14803D', '#BE3B72', '#4B62A0', '#8A6414']
 
 function render() {
   if (!chart) return
@@ -31,14 +31,16 @@ function render() {
     {
       grid: { left: 64, right: 20, top: 44, bottom: 40 },
       tooltip: { trigger: 'axis' },
-      legend: { top: 4, type: 'scroll' },
+      legend: { top: 4, type: 'scroll', icon: 'roundRect', itemWidth: 13, itemHeight: 4 },
       color: PALETTE,
-      xAxis: { type: 'category', boundaryGap: false, data: props.xData },
-      yAxis: { type: 'value', name: props.unit },
+      xAxis: { type: 'category', boundaryGap: false, data: props.xData, axisLine: {lineStyle: {color: '#dbe3f0'}}, axisTick: {show: false}, axisLabel: {color: '#4e5969'} },
+      yAxis: { type: 'value', name: props.unit, splitLine: {lineStyle: {color: '#e8edf6'}}, axisLabel: {color: '#4e5969'} },
       series: props.series.map((s) => ({
         name: s.name,
         type: 'line' as const,
         data: s.data,
+        lineStyle: {width: 2},
+        symbolSize: 5,
         // 点多时显示圆点会很挤，只在稀疏时间轴上显示
         showSymbol: props.xData.length <= 48,
       })),

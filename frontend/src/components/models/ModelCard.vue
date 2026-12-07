@@ -1,35 +1,15 @@
-<!-- 模型广场的单张模型卡片：图标/标签/价格/能力标识，复制模型名内置，"更多详情"抛给父级 -->
-
 <template>
-  <div class="model-card" :class="{ 'is-pin': model.isPin }">
-    <!-- 卡片头：图标 + 名称与标签 + 操作 -->
+  <article class="model-card" :class="{ 'is-pin': model.isPin }">
     <div class="model-card-head">
       <div class="model-icon-box">
-        <LobeIcon :name="model.icon" :fallback="model.name" :size="32"/>
+        <LobeIcon :name="model.icon" :fallback="model.name" :size="22"/>
       </div>
-
-      <div class="model-title-wrap">
-        <div class="model-name-row">
-          <div class="model-name" :title="model.name">{{ model.name }}</div>
-          <span v-if="model.isPin" class="pin-mark">置顶</span>
-        </div>
-        <div class="model-tags">
-          <n-tag :type="groupTagColor(model.modelGroup)" size="small">
-            {{ groupTagName(model.modelGroup) }}
-          </n-tag>
-          <n-tag v-for="tag in splitLabel(model.label).slice(0, 2)" :key="tag" size="small">
-            {{ tag }}
-          </n-tag>
-          <n-tag v-if="splitLabel(model.label).length > 2" size="small">
-            +{{ splitLabel(model.label).length - 2 }}
-          </n-tag>
-        </div>
-      </div>
-
+      <h2 class="model-name" :title="model.name">{{ model.name }}</h2>
       <div class="model-actions">
         <n-tooltip v-if="probeVisible" placement="top">
           <template #trigger>
-            <n-button quaternary size="tiny" :loading="testing" :class="probeIconClass" @click="handleProbe">
+            <n-button quaternary size="tiny" :loading="testing" :class="probeIconClass"
+                      :aria-label="`探测模型 ${model.name}`" @click="handleProbe">
               <template #icon>
                 <FlashOutline/>
               </template>
@@ -39,7 +19,8 @@
         </n-tooltip>
         <n-tooltip placement="top">
           <template #trigger>
-            <n-button quaternary size="tiny" @click="copyText(model.name, '模型名称已复制')">
+            <n-button quaternary size="tiny" :aria-label="`复制模型名称 ${model.name}`"
+                      @click="copyText(model.name, '模型名称已复制')">
               <template #icon>
                 <CopyOutline/>
               </template>
@@ -50,38 +31,50 @@
       </div>
     </div>
 
-    <!-- 价格区：按次计费单行展示，按 token 计费三列展示 -->
-    <div v-if="model.isRequestMode" class="model-price model-price-single">
-      <span class="price-value">¥{{ model.perRequestPrice }}</span>
-      <span class="price-unit">元 / 次请求</span>
-    </div>
-    <div v-else class="model-price">
-      <div class="price-item">
-        <div class="price-item-label">输入</div>
-        <div class="price-item-value">¥{{ model.inputPrice }}</div>
+    <dl class="model-price" :class="{ 'model-price-single': model.isRequestMode }">
+      <div v-if="model.isRequestMode" class="price-item">
+        <dt>每次请求</dt>
+        <dd>¥{{ model.perRequestPrice }}</dd>
       </div>
-      <div class="price-item">
-        <div class="price-item-label">缓存</div>
-        <div class="price-item-value">¥{{ model.cachePrice }}</div>
-      </div>
-      <div class="price-item">
-        <div class="price-item-label">输出</div>
-        <div class="price-item-value">¥{{ model.outputPrice }}</div>
-      </div>
-    </div>
+      <template v-else>
+        <div class="price-item">
+          <dt>输入</dt>
+          <dd>¥{{ model.inputPrice }}</dd>
+        </div>
+        <div class="price-item">
+          <dt>缓存</dt>
+          <dd>¥{{ model.cachePrice }}</dd>
+        </div>
+        <div class="price-item">
+          <dt>输出</dt>
+          <dd>¥{{ model.outputPrice }}</dd>
+        </div>
+      </template>
+    </dl>
 
-    <!-- 卡片底：能力标识 + 详情入口 -->
     <div class="model-card-foot">
-      <div class="model-features">
-        <span v-if="model.supportVision" class="model-feature"><i class="feature-dot"/>视觉</span>
-        <span v-if="!model.status" class="model-feature model-feature-off"><i class="feature-dot"/>停用</span>
+      <div class="model-tags">
+        <n-tag :type="groupTagColor(model.modelGroup)" size="small" :bordered="false">
+          {{ groupTagName(model.modelGroup) }}
+        </n-tag>
+        <n-tag v-if="model.supportVision" type="info" size="small" :bordered="false">视觉</n-tag>
+        <n-tag v-if="!model.status" type="error" size="small" :bordered="false">停用</n-tag>
+        <n-tag v-for="label in labels.slice(0, 2)" :key="label" class="model-label-tag" size="small"
+               :bordered="false" :title="label">
+          {{ label }}
+        </n-tag>
+        <n-tag v-if="labels.length > 2" size="small" :bordered="false" :title="labels.slice(2).join('、')">
+          +{{ labels.length - 2 }}
+        </n-tag>
       </div>
-      <n-button quaternary size="tiny" @click="emit('detail', model)">
-        更多详情
-        <span class="detail-arrow"><ChevronForwardOutline/></span>
+      <n-button class="model-detail-link" quaternary size="tiny" icon-placement="right"
+                :aria-label="`更多详情：${model.name}`"
+                @click="emit('detail', model)">
+        详情
+        <template #icon><ChevronForwardOutline/></template>
       </n-button>
     </div>
-  </div>
+  </article>
 </template>
 
 <script setup lang="ts">
@@ -102,6 +95,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ detail: [model: modelInfoSchema] }>()
+const labels = computed(() => splitLabel(props.model.label))
 
 /** ═══════════ 拨测（卡片右上角闪电按钮） ═══════════ */
 
@@ -173,12 +167,12 @@ async function handleProbe() {
 .model-card {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
   min-width: 0;
-  min-height: 196px;
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  padding: var(--space-3);
   transition: border-color var(--transition-base), box-shadow var(--transition-base);
 }
 
@@ -188,82 +182,54 @@ async function handleProbe() {
   box-shadow: var(--shadow-sm);
 }
 
-/* 置顶模型：一条细脊线 + 名称旁金色小字标记 */
 .model-card.is-pin {
-  border-color: var(--color-border);
-  border-left: 2px solid var(--color-gold);
+  border-color: transparent;
+  background:
+    radial-gradient(ellipse at top left, #fff4d9, var(--color-white) 78%) padding-box,
+    linear-gradient(145deg, var(--color-gold), #ecd49c 46%, var(--color-panel-border) 86%) border-box;
+  box-shadow: 0 3px 12px #79530c0e;
 }
 
-.model-card.is-pin:hover {
-  border-color: var(--color-primary-light);
-  border-left-color: var(--color-gold);
+.model-card.is-pin:is(:hover, :focus-within) {
+  box-shadow: 0 5px 16px #79530c22;
 }
 
-/* 卡片头 */
 .model-card-head {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .model-icon-box {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   border-radius: var(--radius-md);
   background-color: var(--color-gray-50);
   border: 1px solid var(--color-border-subtle);
 }
 
-.model-title-wrap {
+.model-name {
   flex: 1;
   min-width: 0;
-}
-
-.model-name-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-/* 模型名是卡片唯一焦点：16px 主标题，其余信息逐级降权 */
-.model-name {
-  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-base);
   font-weight: var(--font-semibold);
   color: var(--color-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pin-mark {
-  flex-shrink: 0;
-  padding: 0 4px;
-  border: 1px solid var(--color-gold);
-  border-radius: var(--radius-sm);
-  background: var(--color-gold-lighter);
-  color: var(--color-warning);
-  font-size: var(--text-2xs);
-  line-height: 16px;
-}
-
-.model-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: var(--space-1);
+  line-height: 1.35;
 }
 
 .model-actions {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  margin: -4px -4px 0 0;
+  margin-right: -4px;
   color: var(--color-text-muted);
 }
 
@@ -276,103 +242,78 @@ async function handleProbe() {
   color: var(--color-error);
 }
 
-/* "更多详情"尾部右向箭头 */
-.detail-arrow {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 2px;
-}
-
-/* 价格区：浅灰信息面板，让三档价格形成稳定数据列 */
 .model-price {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-content: center;
   gap: var(--space-2);
-  margin-top: var(--space-4);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border-subtle);
+  margin: 0;
+  padding: var(--space-2);
   border-radius: var(--radius-md);
-  background: var(--color-gray-50);
-  flex: 1;
+  background: linear-gradient(115deg, var(--color-primary-lighter), var(--color-panel-tint));
 }
 
 .model-price-single {
-  grid-template-columns: auto 1fr;
-  align-items: baseline;
-  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.price-item-label {
+.price-item + .price-item {
+  border-left: 1px solid var(--color-panel-border);
+  padding-left: var(--space-2);
+}
+
+.price-item dt {
+  color: var(--color-text-secondary);
   font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  margin-bottom: 2px;
+  line-height: 1.3;
 }
 
-/* 价格数字是卡片次焦点：14–16px 等宽，标签退回 12px 灰色 */
-.price-item-value {
-  font-family: var(--font-mono);
-  font-size: var(--text-base);
-  font-weight: var(--font-semibold);
-  color: var(--color-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.price-value {
+.price-item dd {
+  margin: 2px 0 0;
+  color: var(--color-primary-dark);
   font-family: var(--font-mono);
   font-size: var(--text-lg);
-  font-weight: var(--font-semibold);
-  color: var(--color-text);
+  font-weight: var(--font-bold);
   font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
-.price-unit {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-/* 卡片底 */
 .model-card-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border-subtle);
+  gap: var(--space-1);
+  margin-top: auto;
 }
 
-.model-features {
+.model-tags {
   display: flex;
+  min-width: 0;
+  align-items: center;
   gap: var(--space-1);
 }
 
-/* 能力标识改为小色点 + 文字，去掉一排描边小胶囊 */
-.model-feature {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
+.model-tags :deep(.n-tag) {
+  flex-shrink: 0;
+  height: 20px;
+  padding-inline: 4px;
+  font-size: var(--text-2xs);
 }
 
-.feature-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--color-primary);
+.model-tags :deep(.model-label-tag) {
+  min-width: 0;
+  flex-shrink: 1;
 }
 
-.model-feature-off {
-  color: var(--color-error);
+.model-label-tag :deep(.n-tag__content) {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.model-feature-off .feature-dot {
-  background: var(--color-error);
-}
-
-/* 窄屏单列卡片：价格数字不再被三列挤到换行 */
-@media (max-width: 768px) {
-  .price-item-value { font-size: var(--text-sm); }
+.model-detail-link {
+  flex-shrink: 0;
+  margin-right: -4px;
+  color: var(--color-primary-dark);
 }
 </style>

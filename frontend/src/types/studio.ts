@@ -38,6 +38,8 @@ export interface studioMessage {
     usage?: studioUsage
     /** 生成失败时的错误信息 */
     error?: string
+    /** 工坊用户主动停止生成，已有回复仍会保留 */
+    stopped?: boolean
     /** 维护 Agent 专属：工具执行记录（仅 /dashboard/agent 使用，工坊消息恒为空） */
     toolEvents?: agentToolEvent[]
     /** 维护 Agent 专属：审批卡片状态 */

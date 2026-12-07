@@ -10,6 +10,7 @@ import {ref, computed, watch} from 'vue'
 import {useUserStore} from './user'
 import type {studioImage, studioMessage, studioSession} from '@/types'
 import {studioTitle} from '@/api/studio'
+import type {studioChatMessage, studioContentPart} from '@/api/studio'
 
 // 会话数量上限（超出丢弃最旧的）
 const MAX_SESSIONS = 10
@@ -42,6 +43,23 @@ export const useStudioStore = defineStore('studio', () => {
         sessions.value.find(s => s.id === currentSessionId.value) || null,
     )
     const currentMessages = computed(() => currentSession.value?.messages ?? [])
+    // 工坊的上下文预览和请求共用同一批消息，过滤空占位和纯空白正文。
+    const contextMessages = computed<studioChatMessage[]>(() => {
+        const messages: studioChatMessage[] = []
+        for (const msg of currentMessages.value) {
+            const hasText = !!msg.content.trim()
+            if (msg.role === 'user' && msg.images?.length) {
+                const parts: studioContentPart[] = msg.images.map(img => (
+                    {type: 'image_url', image_url: {url: img.dataUrl}}
+                ))
+                if (hasText) parts.push({type: 'text', text: msg.content})
+                messages.push({role: msg.role, content: parts})
+            } else if (hasText) {
+                messages.push({role: msg.role, content: msg.content})
+            }
+        }
+        return messages
+    })
 
     /** ═══════════ 持久化（localStorage，按用户隔离） ═══════════ */
 
@@ -295,6 +313,11 @@ export const useStudioStore = defineStore('studio', () => {
         scheduleSave()
     }
 
+    function markAssistantStopped(sessionId: string, messageId: string) {
+        const message = sessions.value.find(s => s.id === sessionId)?.messages.find(msg => msg.id === messageId)
+        if (message) message.stopped = true
+    }
+
     /** 重新生成用：移除当前会话最后一条 assistant 消息，返回是否移除成功 */
     function removeLastAssistant(): boolean {
         const session = currentSession.value
@@ -314,6 +337,7 @@ export const useStudioStore = defineStore('studio', () => {
         isStreaming,
         currentSession,
         currentMessages,
+        contextMessages,
         // 会话管理
         createSession,
         switchSession,
@@ -326,6 +350,7 @@ export const useStudioStore = defineStore('studio', () => {
         updateLastAssistantSearch,
         setLastAssistantUsage,
         setLastAssistantError,
+        markAssistantStopped,
         removeLastAssistant,
         // 持久化
         persistModel,

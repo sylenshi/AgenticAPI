@@ -2,7 +2,7 @@
 <template>
   <div class="monitor-page">
     <!-- 【页面顶部】标题与说明 -->
-    <header class="page-head monitor-head">
+    <header class="page-head workspace-head monitor-head">
       <h1>监控面板</h1>
       <p class="page-head-desc">全站用量、对话记录、调用日志与个人数据看板</p>
     </header>
@@ -11,11 +11,11 @@
       <n-tabs v-model:value="activeTab" @update:value="handleTabChange">
         <!-- ══════════ 标签一：对话数据 ══════════ -->
         <n-tab-pane name="chats" tab="对话数据" display-directive="show:lazy">
-          <!-- 全站累计 token 卡片 -->
+          <div class="section-heading"><h2>全站累计用量</h2></div>
           <div class="stat-cards">
             <div v-for="card in siteCards" :key="card.label" class="stat-card" :class="card.tone">
               <div class="stat-label">{{ card.label }}</div>
-              <div class="stat-value stat-value-brand">{{ formatNumber(card.value) }}</div>
+              <div class="stat-value">{{ formatNumber(card.value) }}</div>
             </div>
 
           </div>
@@ -50,39 +50,42 @@
           />
           <n-drawer
               v-model:show="chatDetailVisible"
-              :title="`对话详情${selectedChat?.modelName ? '：' + selectedChat.modelName : ''}`"
+              aria-label="对话详情"
               width="min(620px, calc(100vw - 32px))"
               :mask-closable="true"
               display-directive="if"
           >
-            <template v-if="selectedChat">
-              <!-- 概要信息，方便对照 -->
-              <n-descriptions :column="2" size="small" bordered label-placement="left" style="margin-bottom: var(--space-3)">
-                <n-descriptions-item label="时间">{{ formatTime(selectedChat.createTime) }}</n-descriptions-item>
-                <n-descriptions-item label="用户">{{ selectedChat.username }}</n-descriptions-item>
-                <n-descriptions-item label="模型">{{ selectedChat.modelName }}</n-descriptions-item>
-                <n-descriptions-item label="输入/输出/缓存">
-                  {{ selectedChat.promptTokens }} / {{ selectedChat.completionTokens }} / {{ selectedChat.cacheTokens }}
-                </n-descriptions-item>
-                <n-descriptions-item label="费用"><span :title="String(selectedChat.cost ?? '')">{{ formatAmount(selectedChat.cost) }}</span></n-descriptions-item>
-                <n-descriptions-item label="耗时">{{ formatDuration(selectedChat.durationMs) }}</n-descriptions-item>
-              </n-descriptions>
-
-              <div class="chat-detail">
-                <div class="chat-block">
-                  <div class="chat-block-title">输入内容</div>
-                  <pre class="chat-block-text">{{ formatMessages(selectedChat.inputContent) }}</pre>
-                </div>
-                <div v-if="selectedChat.reasoningContent" class="chat-block">
-                  <div class="chat-block-title">推理内容</div>
-                  <pre class="chat-block-text">{{ selectedChat.reasoningContent }}</pre>
-                </div>
-                <div class="chat-block">
-                  <div class="chat-block-title">输出内容</div>
-                  <pre class="chat-block-text">{{ selectedChat.outputContent || '（空）' }}</pre>
-                </div>
+            <div v-if="selectedChat" class="monitor-drawer">
+              <header class="monitor-drawer-head">
+                <div><div class="drawer-kicker">对话详情</div><h2>{{ selectedChat.modelName }}</h2></div>
+                <n-button quaternary size="small" aria-label="关闭对话详情" @click="chatDetailVisible = false">
+                  <template #icon><CloseOutline/></template>
+                </n-button>
+              </header>
+              <div class="monitor-drawer-body">
+                <section class="detail-section">
+                  <h3>调用摘要</h3>
+                  <dl class="detail-grid">
+                    <div><dt>时间</dt><dd>{{ formatTime(selectedChat.createTime) }}</dd></div>
+                    <div><dt>用户</dt><dd>{{ selectedChat.username }}</dd></div>
+                    <div><dt>输入 / 输出 / 缓存</dt><dd>{{ selectedChat.promptTokens }} / {{ selectedChat.completionTokens }} / {{ selectedChat.cacheTokens }}</dd></div>
+                    <div><dt>费用 · 耗时</dt><dd>{{ formatAmount(selectedChat.cost) }} · {{ formatDuration(selectedChat.durationMs) }}</dd></div>
+                  </dl>
+                </section>
+                <section class="detail-section chat-block">
+                  <h3>输入内容</h3>
+                  <pre class="chat-block-text" tabindex="0">{{ formatMessages(selectedChat.inputContent) }}</pre>
+                </section>
+                <section v-if="selectedChat.reasoningContent" class="detail-section chat-block">
+                  <h3>推理内容</h3>
+                  <pre class="chat-block-text" tabindex="0">{{ selectedChat.reasoningContent }}</pre>
+                </section>
+                <section class="detail-section chat-block">
+                  <h3>输出内容</h3>
+                  <pre class="chat-block-text" tabindex="0">{{ selectedChat.outputContent || '（空）' }}</pre>
+                </section>
               </div>
-            </template>
+            </div>
           </n-drawer>
           <n-pagination
               v-model:page="chatPage"
@@ -118,12 +121,26 @@
             </div>
           </div>
 
-          <!-- 日志表格 -->
-          <n-data-table
+          <n-data-table class="log-table"
               :data="logList" :loading="logLoading" :columns="logColumns"
               :row-key="(row: logItemSchema) => row.id"
-              :pagination="false" :scroll-x="1120" :bordered="true"
+              :pagination="false" :scroll-x="1180" :bordered="true"
           />
+          <n-modal v-model:show="logDetailVisible" preset="card" title="调用日志详情" style="width: 600px">
+            <template v-if="selectedLog">
+              <dl class="detail-grid">
+                <div><dt>时间</dt><dd>{{ formatTime(selectedLog.createTime) }}</dd></div>
+                <div><dt>类型</dt><dd>{{ logTypeName[selectedLog.type] ?? selectedLog.type }}</dd></div>
+                <div><dt>动作</dt><dd>{{ selectedLog.action || '—' }}</dd></div>
+                <div><dt>模型</dt><dd>{{ selectedLog.modelName || '—' }}</dd></div>
+              </dl>
+              <div class="section-heading log-detail-actions">
+                <h3>详情</h3>
+                <n-button size="small" :disabled="!selectedLog.detail" @click="copyText(selectedLog.detail || '')">复制详情</n-button>
+              </div>
+              <pre class="chat-block-text" tabindex="0">{{ selectedLog.detail || '暂无详情' }}</pre>
+            </template>
+          </n-modal>
           <n-pagination
               v-model:page="logPage"
               v-model:page-size="logPageSize"
@@ -149,7 +166,7 @@
                 刷新
               </n-button>
             </div>
-            <p class="filter-tip">展示当前用户在所选时间范围内的用量，点击刷新获取最新数据</p>
+            <p class="filter-tip">所选时间范围内的个人用量</p>
           </div>
 
 
@@ -157,11 +174,11 @@
           <div class="stat-cards">
             <div v-for="card in userCards" :key="card.label" class="stat-card" :class="card.tone">
               <div class="stat-label">{{ card.label }}</div>
-              <div class="stat-value stat-value-brand">{{ formatNumber(card.value) }}</div>
+              <div class="stat-value">{{ formatNumber(card.value) }}</div>
             </div>
           </div>
 
-          <template v-if="hasStatsData">
+          <template v-if="hasStatsData && !statsError">
             <!-- 曲线维度选择：按模型拆分 + 可选总计 -->
             <div class="filter-bar">
               <span class="model-filter-label">曲线维度：</span>
@@ -174,15 +191,21 @@
             </div>
 
             <!-- 2×2 折线图 -->
-            <div class="charts-grid">
+            <div class="charts-grid" :aria-busy="statsLoading">
               <div v-for="chart in metricCharts" :key="chart.title" class="chart-cell">
                 <div class="chart-title">{{ chart.title }}</div>
                 <LineChart :x-data="chartTimes" :series="chart.series" :unit="chart.unit"/>
               </div>
             </div>
           </template>
-          <n-spin v-else-if="statsLoading" class="stats-loading" />
-          <n-empty v-else description="所选时间范围内暂无调用数据" class="stats-empty"/>
+          <div v-else class="charts-grid" :aria-busy="statsLoading">
+            <div v-for="(chart, index) in metricCharts" :key="chart.title" class="chart-cell">
+              <div class="chart-title">{{ chart.title }}</div>
+              <div class="chart-placeholder" :role="index === 0 ? 'status' : undefined">
+                {{ statsLoading ? '正在加载' : statsError ? '用量加载失败，请刷新重试' : '所选时间范围内暂无数据' }}
+              </div>
+            </div>
+          </div>
         </n-tab-pane>
       </n-tabs>
     </div>
@@ -196,24 +219,22 @@ import {
   NCheckbox,
   NDataTable,
   NDatePicker,
-  NDescriptions,
-  NDescriptionsItem,
   NDrawer,
-  NEmpty,
   NInput,
   NPagination,
   NSelect,
-  NSpin,
+  NModal,
   NTabPane,
   NTabs,
   NTag,
   type DataTableColumns,
 } from 'naive-ui'
-import {RefreshOutline, SearchOutline} from '@vicons/ionicons5'
+import {CloseOutline, RefreshOutline, SearchOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import LineChart from '@/components/monitor/LineChart.vue'
 import {getErrorMessage} from '@/api/request'
 import {formatAmount} from '@/utils/format'
+import {copyText} from '@/utils/feedback'
 import {
   getChatRecords, getMonitorLogs, getSiteSummary, getUserStats,
 } from '@/api/monitor'
@@ -279,9 +300,9 @@ function formatMessages(messages: chatRecordSchema['inputContent']): string {
 // ══════════ 标签一：对话数据 ══════════
 const siteSummary = ref<siteSummarySchema>({calls: 0, promptTokens: 0, completionTokens: 0, cacheTokens: 0})
 const siteCards = computed(() => [
-  {label: '全站累计输入 tokens', value: siteSummary.value.promptTokens, tone: ''},
-  {label: '全站累计缓存 tokens', value: siteSummary.value.cacheTokens, tone: 'stat-accent-gold'},
-  {label: '全站累计输出 tokens', value: siteSummary.value.completionTokens, tone: 'stat-accent-cyan'},
+  {label: '输入 Token', value: siteSummary.value.promptTokens, tone: 'stat-feature'},
+  {label: '缓存 Token', value: siteSummary.value.cacheTokens, tone: ''},
+  {label: '输出 Token', value: siteSummary.value.completionTokens, tone: ''},
 
 ])
 
@@ -358,7 +379,15 @@ const logTotal = ref(0)
 const logPage = ref(1)
 const logPageSize = ref(10)
 const logLoading = ref(false)
-const logFilter = reactive({type: '', keyword: '', model: ''})
+const logFilter = reactive({type: null as string | null, keyword: '', model: ''})
+let logRequestId = 0
+const logDetailVisible = ref(false)
+const selectedLog = ref<logItemSchema | null>(null)
+
+function openLogDetail(row: logItemSchema) {
+  selectedLog.value = row
+  logDetailVisible.value = true
+}
 // Naive DatePicker 回传时间戳，清空时为 null；请求前仍统一转后端字符串
 const logTimeRange = ref<[number, number] | null>(null)
 
@@ -369,55 +398,63 @@ const logTypeTag: Record<string, 'info' | 'success' | 'warning' | 'default'> = {
 }
 
 const logColumns: DataTableColumns<logItemSchema> = [
-  {title: '时间', key: 'time', width: 230, align: 'center', render: (row) => formatTime(row.createTime)},
+  {title: '时间', key: 'time', width: 166, align: 'center', render: (row) => formatTime(row.createTime)},
   {
-    title: '类型', key: 'type', width: 100, align: 'center',
+    title: '类型', key: 'type', width: 96, align: 'center',
     render: (row) => h(NTag, {type: logTypeTag[row.type] ?? 'default', size: 'small'}, {default: () => logTypeName[row.type] ?? row.type}),
   },
-  {title: '用户', key: 'username', width: 180, ellipsis: {tooltip: true}, align: 'center'},
-  {title: '动作', key: 'action', width: 400, ellipsis: {tooltip: true}, align: 'center'},
-  {title: '详情', key: 'detail', width: 230, ellipsis: {tooltip: true}, align: 'center'},
+  {title: '用户', key: 'username', width: 100, ellipsis: {tooltip: true}, align: 'center'},
+  {title: '动作', key: 'action', width: 125, ellipsis: {tooltip: true}, align: 'center'},
   {title: '模型', key: 'modelName', width: 130, ellipsis: {tooltip: true}, align: 'center'},
-  {title: '渠道', key: 'channelName', width: 100, ellipsis: {tooltip: true}, align: 'center'},
+  {title: '渠道', key: 'channelName', width: 105, ellipsis: {tooltip: true}, align: 'center'},
   {
-    title: '输入/输出/缓存', key: 'tokens', width: 200, align: 'center',
+    title: '详情', key: 'detail', width: 85, align: 'center',
+    render: (row) => row.detail ? h(NButton, {
+      quaternary: true, size: 'tiny', onClick: () => openLogDetail(row),
+      'aria-label': `查看日志详情 ${formatTime(row.createTime)}`,
+    }, {default: () => '查看'}) : '—',
+  },
+  {
+    title: '输入/输出/缓存', key: 'tokens', width: 140, align: 'center',
     render: (row) => `${row.promptTokens} / ${row.completionTokens} / ${row.cacheTokens}`,
   },
   {
-    title: '费用', key: 'cost', width: 150, align: 'center',
+    title: '费用', key: 'cost', width: 92, align: 'center', fixed: 'right',
     render: (row) => h('span', {title: row.cost}, formatAmount(row.cost)),
   },
-  {title: '耗时', key: 'duration', width: 90, align: 'center', render: (row) => formatDuration(row.durationMs)},
+  {title: '耗时', key: 'duration', width: 74, align: 'center', fixed: 'right', render: (row) => formatDuration(row.durationMs)},
 ]
 
 async function loadLogs() {
+  const requestId = ++logRequestId
   logLoading.value = true
   try {
     const res = await getMonitorLogs({
       page: logPage.value,
       pageSize: logPageSize.value,
-      type: logFilter.type || undefined,
+      type: logFilter.type ?? undefined,
       keyword: logFilter.keyword.trim() || undefined,
       model: logFilter.model.trim() || undefined,
       start: logTimeRange.value ? toParam(logTimeRange.value[0]) : undefined,
       end: logTimeRange.value ? toParam(logTimeRange.value[1]) : undefined,
     })
+    if (requestId !== logRequestId) return
     logList.value = res.data.list
     logTotal.value = res.data.total
   } catch (err) {
-    Message.error(getErrorMessage(err, '获取日志失败'))
+    if (requestId === logRequestId) Message.error(getErrorMessage(err, '获取日志失败'))
   } finally {
-    logLoading.value = false
+    if (requestId === logRequestId) logLoading.value = false
   }
 }
 
 function searchLogs() {
-  logPage.value = 1
-  loadLogs()
+  if (logPage.value === 1) void loadLogs()
+  else logPage.value = 1
 }
 
 function resetLogFilter() {
-  logFilter.type = ''
+  logFilter.type = null
   logFilter.keyword = ''
   logFilter.model = ''
   logTimeRange.value = null
@@ -431,6 +468,7 @@ type metricField = 'calls' | 'promptTokens' | 'completionTokens' | 'cacheTokens'
 
 const statsData = ref<userStatsSchema | null>(null)
 const statsLoading = ref(false)
+const statsError = ref(false)
 // 默认展示最近 7 天，按天聚合；Naive DatePicker 回传时间戳
 const statsTimeRange = ref<[number, number]>([
   Date.now() - 7 * 24 * 3600 * 1000,
@@ -459,9 +497,9 @@ const rangeShortcuts: Record<string, () => [number, number]> = {
 }
 
 const userCards = computed(() => [
-  {label: '输入 tokens', value: statsData.value?.totals.promptTokens ?? 0, tone: ''},
-  {label: '输出 tokens', value: statsData.value?.totals.completionTokens ?? 0, tone: 'stat-accent-cyan'},
-  {label: '缓存 tokens', value: statsData.value?.totals.cacheTokens ?? 0, tone: 'stat-accent-gold'},
+  {label: '输入 tokens', value: statsData.value?.totals.promptTokens ?? 0, tone: 'stat-feature'},
+  {label: '输出 tokens', value: statsData.value?.totals.completionTokens ?? 0, tone: ''},
+  {label: '缓存 tokens', value: statsData.value?.totals.cacheTokens ?? 0, tone: ''},
 ])
 
 const hasStatsData = computed(() => (statsData.value?.buckets.length ?? 0) > 0)
@@ -505,6 +543,7 @@ const metricCharts = computed(() => [
 async function loadStats() {
   if (!statsTimeRange.value) return
   statsLoading.value = true
+  statsError.value = false
   try {
     const res = await getUserStats({
       start: toParam(statsTimeRange.value[0]),
@@ -513,6 +552,7 @@ async function loadStats() {
     })
     statsData.value = res.data
   } catch (err) {
+    statsError.value = true
     Message.error(getErrorMessage(err, '获取用量统计失败'))
   } finally {
     statsLoading.value = false
@@ -533,20 +573,13 @@ watch([statsTimeRange, granularity], loadStats)
 }
 
 .monitor-head {
-  text-align: center;
-  margin-bottom: var(--space-2);
-}
-
-.monitor-head h1 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-2xl);
-  font-weight: var(--font-bold);
+  margin-bottom: var(--space-4);
 }
 
 .monitor-body {
     background-color: var(--color-white);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-panel);
     padding: var(--space-4) var(--space-5);
 }
 
@@ -567,14 +600,6 @@ watch([statsTimeRange, granularity], loadStats)
 .control-110 { width: 110px; }
 .control-range { width: min(390px, 100%); }
 
-.stats-loading {
-    min-height: 260px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-
 .model-filter-label {
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
@@ -586,18 +611,46 @@ watch([statsTimeRange, granularity], loadStats)
   margin-bottom: 0;
 }
 
-/* ── 对话记录展开区 ── */
-.chat-detail {
+.monitor-drawer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
+  height: 100%;
+  background: var(--color-workspace);
 }
 
-.chat-block-title {
-  font-weight: var(--font-semibold);
-  color: var(--color-primary);
-  margin-bottom: var(--space-1);
+.monitor-drawer-head {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-4) var(--space-6);
+  background: var(--gradient-panel);
+  border-bottom: 1px solid var(--color-panel-border);
+}
+
+.monitor-drawer-head h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-lg);
+}
+
+.drawer-kicker {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.monitor-drawer-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-6);
+}
+
+.log-detail-actions {
+  margin-top: var(--space-4);
+}
+
+.log-table :deep(tr:focus-within td) {
+  background: var(--color-row-hover);
 }
 
 .chat-block-text {
@@ -618,13 +671,13 @@ watch([statsTimeRange, granularity], loadStats)
 /* ── 2×2 图表网格 ── */
 .charts-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
 }
 
 .chart-cell {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-panel);
   padding: var(--space-3);
   background: var(--color-white);
 }
@@ -634,8 +687,13 @@ watch([statsTimeRange, granularity], loadStats)
   margin-bottom: var(--space-2);
 }
 
-.stats-empty {
-  padding: var(--space-12) 0;
+.chart-placeholder {
+  min-height: 260px;
+  display: grid;
+  place-content: center;
+  color: var(--color-text-secondary);
+  background: var(--color-panel-tint);
+  border-radius: var(--radius-lg);
 }
 
 @media (max-width: 900px) {
@@ -644,9 +702,4 @@ watch([statsTimeRange, granularity], loadStats)
   }
 }
 
-.drawer-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
 </style>

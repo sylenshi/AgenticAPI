@@ -63,7 +63,9 @@ request.interceptors.response.use(
         // 登录态失效（401）：清空本地令牌并唤起登录弹窗，业务代码只会收到一个 reject
         // 403（访客越权等权限问题）走下面的普通错误分支，只提示不登出
         if (status === 401 && !isAuthEndpoint(error.config?.url)) {
-            useUserStore().handleUnauthorized()
+            const userStore = useUserStore()
+            const currentAuthorization = userStore.token ? `Bearer ${userStore.token}` : undefined
+            if (error.config?.headers?.Authorization === currentAuthorization) userStore.handleUnauthorized()
             return Promise.reject(new Error('请先登录'))
         }
 

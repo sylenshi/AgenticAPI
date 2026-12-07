@@ -5,15 +5,22 @@
   <n-drawer
       v-model:show="show"
       :width="620"
-      :mask-closable="true"
+      :mask-closable="!saving"
+      :close-on-esc="!saving"
       display-directive="if"
       :aria-label="`模型详情：${model?.name || ''}`"
       :content-style="{ maxWidth: 'calc(100vw - 32px)' }"
   >
     <div class="drawer-layout">
       <header class="drawer-header">
-        <span class="drawer-title">模型详情：{{ model?.name || '' }}</span>
-        <n-button quaternary size="tiny" aria-label="关闭模型详情" @click="show = false">
+        <div class="drawer-identity">
+          <LobeIcon :name="model?.icon" :fallback="model?.name" :size="36"/>
+          <div>
+            <div class="drawer-kicker">模型详情</div>
+            <h2 class="drawer-title">{{ model?.name }}</h2>
+          </div>
+        </div>
+        <n-button quaternary size="tiny" aria-label="关闭模型详情" :disabled="saving" @click="show = false">
           <template #icon><CloseOutline/></template>
         </n-button>
       </header>
@@ -22,42 +29,39 @@
         <n-tabs v-model:value="activeDetailTab">
       <!-- ═══════════ 标签1：详情（只读展示，所有用户可见） ═══════════ -->
       <n-tab-pane name="detail" tab="详情">
-        <n-descriptions :column="2" bordered size="medium" label-placement="left">
-          <n-descriptions-item label="模型名称" :span="2">
-            <span class="detail-model-name">
-              <LobeIcon :name="model?.icon" :fallback="model?.name" :size="18"/>
-              {{ model?.name }}
-            </span>
-          </n-descriptions-item>
-          <n-descriptions-item label="标签">{{ model?.label || '-' }}</n-descriptions-item>
-          <n-descriptions-item label="分组">{{ model?.modelGroup }}</n-descriptions-item>
-          <n-descriptions-item label="状态">
-            <n-tag :type="model?.status ? 'success' : 'error'" size="small">
-              {{ model?.status ? '启用' : '停用' }}
-            </n-tag>
-          </n-descriptions-item>
-          <n-descriptions-item label="支持视觉">
-            <n-tag :type="model?.supportVision ? 'success' : 'default'" size="small">
-              {{ model?.supportVision ? '支持' : '不支持' }}
-            </n-tag>
-          </n-descriptions-item>
-          <n-descriptions-item label="上下文长度">{{ formatNumber(model?.contextLength) }}</n-descriptions-item>
-          <n-descriptions-item label="最大输出">{{ formatNumber(model?.maxTokens) }}</n-descriptions-item>
-          <n-descriptions-item label="计费模式" :span="2">
-            {{ model?.isRequestMode ? '按次计费' : '按 Token 计费' }}
-          </n-descriptions-item>
-          <!-- 按计费模式展示价格 -->
-          <n-descriptions-item v-if="model?.isRequestMode" label="每请求价格" :span="2">
-            {{ model?.perRequestPrice }} 元/次
-          </n-descriptions-item>
-          <template v-else>
-            <n-descriptions-item label="输入价格">{{ model?.inputPrice }} 元/1M</n-descriptions-item>
-            <n-descriptions-item label="缓存价格">{{ model?.cachePrice }} 元/1M</n-descriptions-item>
-            <n-descriptions-item label="输出价格" :span="2">{{ model?.outputPrice }} 元/1M
-            </n-descriptions-item>
-          </template>
-          <n-descriptions-item label="模型描述" :span="2">{{ model?.description || '-' }}</n-descriptions-item>
-        </n-descriptions>
+        <template v-if="model">
+          <section class="detail-section">
+            <h3>模型与能力</h3>
+            <div class="detail-tags">
+              <n-tag :type="groupTagColor(model.modelGroup)" size="small">{{ groupTagName(model.modelGroup) }}</n-tag>
+              <n-tag :type="model.status ? 'success' : 'error'" size="small">{{ model.status ? '启用' : '停用' }}</n-tag>
+              <n-tag size="small">{{ model.supportVision ? '支持视觉输入' : '文本输入' }}</n-tag>
+              <n-tag v-for="tag in splitLabel(model.label)" :key="tag" size="small">{{ tag }}</n-tag>
+            </div>
+            <p v-if="model.description" class="detail-description">{{ model.description }}</p>
+          </section>
+          <section class="detail-section">
+            <h3>上下文与输出限制</h3>
+            <dl class="detail-grid">
+              <div><dt>上下文长度</dt><dd class="numeric">{{ formatNumber(model.contextLength) }}</dd></div>
+              <div><dt>最大输出</dt><dd class="numeric">{{ formatNumber(model.maxTokens) }}</dd></div>
+            </dl>
+          </section>
+          <section class="detail-section">
+            <div class="section-heading">
+              <h3>价格</h3>
+              <span class="detail-unit">{{ model.isRequestMode ? '元 / 次' : '元 / 百万 Token' }}</span>
+            </div>
+            <dl v-if="model.isRequestMode" class="detail-grid">
+              <div><dt>每次请求</dt><dd class="numeric">¥{{ model.perRequestPrice }}</dd></div>
+            </dl>
+            <dl v-else class="detail-grid detail-price">
+              <div><dt>输入</dt><dd class="numeric">¥{{ model.inputPrice }}</dd></div>
+              <div><dt>缓存</dt><dd class="numeric">¥{{ model.cachePrice }}</dd></div>
+              <div><dt>输出</dt><dd class="numeric">¥{{ model.outputPrice }}</dd></div>
+            </dl>
+          </section>
+        </template>
       </n-tab-pane>
 
       <!-- ═══════════ 标签2：示例（接入信息 + curl/Python 调用示例，所有用户可见） ═══════════ -->
@@ -72,24 +76,24 @@
         </n-tabs>
       </div>
 
-      <!-- 底部操作按钮（保存/删除针对的是"配置"标签，仅管理员可见） -->
-      <footer v-if="userStore.isAdmin" class="drawer-footer">
-        <n-button type="error" @click="emit('delete', model?.name || '')">删除模型</n-button>
+      <footer v-if="userStore.isAdmin && activeDetailTab === 'config'" class="drawer-footer">
+        <div role="group" aria-label="危险操作">
+          <n-button type="error" :disabled="saving" @click="emit('delete', model?.name || '')">删除模型</n-button>
+        </div>
         <div class="drawer-footer-spacer"></div>
-        <n-button @click="show = false">取消更改</n-button>
-        <n-button type="primary" @click="handleSave">保存配置</n-button>
+        <n-button :disabled="saving" @click="show = false">取消更改</n-button>
+        <n-button type="primary" :disabled="!hasChanges || saving" :loading="saving" @click="handleSave">保存配置</n-button>
       </footer>
     </div>
   </n-drawer>
 </template>
 
 <script setup lang="ts">
-import {reactive, ref, watch} from 'vue'
-import {NButton, NDescriptions, NDescriptionsItem, NDrawer, NTabPane, NTabs, NTag} from 'naive-ui'
+import {computed, reactive, ref, watch} from 'vue'
+import {NButton, NDrawer, NTabPane, NTabs, NTag} from 'naive-ui'
 import {CloseOutline} from '@vicons/ionicons5'
-import { Message } from '@/utils/message'
 import {useUserStore} from '@/stores/user'
-import {createEmptyModelForm} from '@/utils/model'
+import {createEmptyModelForm, groupTagColor, groupTagName, splitLabel} from '@/utils/model'
 import LobeIcon from '@/components/common/LobeIcon.vue'
 import ModelExamplePanel from '@/components/models/ModelExamplePanel.vue'
 import ModelConfigForm from '@/components/models/ModelConfigForm.vue'
@@ -98,6 +102,7 @@ import type {modelInfoSchema} from '@/types'
 const props = defineProps<{
   model: modelInfoSchema | null
   channelNameList: string[]
+  saving?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -114,6 +119,8 @@ const activeDetailTab = ref('detail')
 
 // 配置表单数据（"配置"标签使用）
 const configForm = reactive<modelInfoSchema>(createEmptyModelForm())
+const initialConfig = ref('')
+const hasChanges = computed(() => !!props.model && JSON.stringify(configForm) !== initialConfig.value)
 
 // 打开抽屉时：回到"详情"标签，并把当前模型配置回填到表单（确保数字字段类型正确）
 watch(show, (opened) => {
@@ -141,20 +148,18 @@ watch(show, (opened) => {
     maxTokens: Number(model.maxTokens) || 4196,
     description: model.description ?? '',
   })
-})
+  initialConfig.value = JSON.stringify(configForm)
+}, {immediate: true})
 
 // 保存配置：表单快照抛给父级调接口（父级按模型名定位更新）
 function handleSave() {
-  if (!configForm.name) {
-    Message.error('未选择模型')
-    return
-  }
-  emit('save', {...configForm})
+  if (!userStore.isAdmin || activeDetailTab.value !== 'config' || props.saving || !hasChanges.value || !configForm.name) return
+  emit('save', {...configForm, channels: [...configForm.channels]})
 }
 
 // 数字加千分位（上下文长度、最大输出这类大数字更易读）
-const formatNumber = (value: any) => {
-  const num = parseInt(value)
+const formatNumber = (value?: number | string) => {
+  const num = Number.parseInt(String(value ?? ''), 10)
   return Number.isFinite(num) ? num.toLocaleString() : '-'
 }
 </script>
@@ -173,12 +178,28 @@ const formatNumber = (value: any) => {
   justify-content: space-between;
   gap: var(--space-2);
   flex-shrink: 0;
-  padding: 16px 20px;
+  padding: var(--space-5) var(--space-6);
+  background: var(--gradient-panel);
   border-bottom: 1px solid var(--color-border);
 }
 
+.drawer-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.drawer-kicker,
+.detail-unit {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
 .drawer-title {
-  font-size: 16px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-xl);
   font-weight: var(--font-semibold);
   color: var(--color-text);
 }
@@ -187,7 +208,8 @@ const formatNumber = (value: any) => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 20px;
+  padding: var(--space-3) var(--space-6) var(--space-5);
+  background: var(--color-workspace);
 }
 
 .drawer-footer {
@@ -203,11 +225,24 @@ const formatNumber = (value: any) => {
   flex: 1;
 }
 
-/* 详情里的模型名（图标 + 名称） */
-.detail-model-name {
-  display: inline-flex;
-  align-items: center;
+.detail-tags {
+  display: flex;
   gap: var(--space-2);
-  font-weight: var(--font-medium);
+  flex-wrap: wrap;
+}
+
+.detail-description {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.section-heading h3 {
+  margin: 0;
+}
+
+.detail-price {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 </style>

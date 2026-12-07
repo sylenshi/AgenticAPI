@@ -66,7 +66,7 @@
   --color-border: var(--color-gray-200);
   --color-border-hover: var(--color-gray-300);
   --color-border-subtle: var(--color-gray-100);  /* 表格行分隔线 */
-  --color-row-hover: #f4f8ff;       /* 表格行悬停（极浅蓝，非整片主色） */
+  --color-row-hover: #edf4ff;       /* 表格行悬停（极浅蓝，非整片主色） */
 
   /* 交互态：输入类控件聚焦时的柔光焦点环 */
   --color-focus-ring: rgba(22, 93, 255, 0.15);
@@ -131,8 +131,17 @@
   --space-24: 6rem; /* 96px */
 
   /* ── 圆角（控件 2px，容器 4-8px） ─────────────────────────────────── */
-  --radius-sm: 2px; /* 输入框、按钮、标签等控件 */
-  --radius-control: 2px; /* 控件圆角别名，便于全局覆写引用 */
+  --color-workspace: #f5f7fc;
+  --color-panel-border: #dfe6f3;
+  --color-panel-tint: #f6f8fe;
+  --color-code-surface: #172239;
+  --gradient-panel: radial-gradient(ellipse at 97% 0%, #e6e4ff 0%, transparent 56%),
+    linear-gradient(108deg, #ffffff 15%, #f0f6ff 100%);
+  --gradient-feature: linear-gradient(115deg, #ffffff 0%, #edf4ff 62%, #efebff 100%);
+  --shadow-panel: 0 2px 4px rgba(39, 59, 108, 0.04), 0 10px 26px rgba(39, 59, 108, 0.06);
+  --radius-panel: 14px;
+  --radius-sm: 5px; /* 输入框、按钮、标签等控件 */
+  --radius-control: 5px; /* 控件圆角别名，便于全局覆写引用 */
   --radius-md: 4px; /* 小卡片、标签 */
   --radius-lg: 6px; /* 卡片、弹层 */
   --radius-xl: 8px; /* 大容器 */
@@ -163,7 +172,7 @@
   --layout-header-height: 56px;
   --layout-sidebar-width: 176px;  /* 原 120px，菜单文字不再拥挤 */
   /* 工坊内容轴：欢迎页 / 消息列 / 输入区三处共用的限宽，避免大屏拉出大片空白 */
-  --layout-studio-content: 760px;
+  --layout-studio-content: 824px;
   /* 两页左侧面板统一宽度（工坊会话侧栏 / 广场筛选侧栏），中屏收窄一档 */
   --layout-panel-aside: 240px;
   --layout-panel-aside-compact: 220px;

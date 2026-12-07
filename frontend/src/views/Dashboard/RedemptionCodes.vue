@@ -1,29 +1,73 @@
-<!-- 控制台-兑换码：管理员统计与码管理在前；兑换输入与我的记录（所有用户）合并为一张卡在后 -->
+<!-- 控制台兑换码：个人兑换与管理员发码、核销记录 -->
 
 <template>
   <div class="redeem-page">
-    <header class="page-head">
+    <header class="page-head workspace-head">
       <h2>兑换码</h2>
       <p class="page-head-desc">
         输入兑换码即可充值余额，余额用于调用中转接口时按量计费（输入/缓存/输出 token 分别计价，详见模型广场各模型定价）。
       </p>
     </header>
 
+    <!-- 兑换与我的记录（所有登录用户） -->
+    <section class="page-card personal-redemption">
+      <div class="section-heading"><h3>使用兑换码</h3></div>
+      <div class="redeem-row">
+        <n-input v-model:value="code" placeholder="输入兑换码，如 AGC-XXXXX-XXXXX-XXXXX" :maxlength="64" clearable
+                 :style="{width: '340px'}" @keyup.enter="handleRedeem"/>
+        <n-button type="primary" :loading="redeeming" :disabled="userStore.userInfo?.isGuest" @click="handleRedeem">
+          <template #icon><GiftOutline/></template>
+          兑换
+        </n-button>
+        <span class="redeem-balance">当前余额 <b :title="userStore.userInfo?.balance">{{ formatAmount(userStore.userInfo?.balance, 2, '-') }}</b> 元</span>
+      </div>
+      <p v-if="userStore.userInfo?.isGuest" class="redeem-tip">
+        访客账号不支持兑换，请注册正式账号后再兑换充值。
+      </p>
+      <n-divider class="redeem-divider"/>
+      <h3 class="card-title">我的兑换记录</h3>
+      <n-data-table
+          v-if="records.length"
+          :data="records"
+          :columns="recordColumns"
+          :loading="recordsLoading"
+          :bordered="true"
+          :pagination="false"
+          :scroll-x="900"
+          size="small"
+          class="redeem-table"
+      />
+      <n-empty v-else-if="!recordsLoading" description="还没有兑换记录，兑换后会展示在这里"/>
+      <n-pagination
+          v-if="recordsTotal > recordsPageSize"
+          v-model:page="recordsPage"
+          v-model:page-size="recordsPageSize"
+          :item-count="recordsTotal"
+          :page-sizes="[10, 20, 50]"
+          show-size-picker
+          class="table-pagination"
+          @update:page="handleRecordsPageChange"
+          @update:page-size="handleRecordsPageSizeChange"
+      >
+        <template #prefix="{ itemCount }">共 {{ itemCount ?? 0 }} 条</template>
+      </n-pagination>
+    </section>
+
     <!-- 管理员：兑换码监控统计 -->
     <div v-if="userStore.isAdmin" class="stat-cards">
-      <div class="stat-card stat-accent-violet">
+      <div class="stat-card">
         <div class="stat-label">累计发行（张）</div>
         <div class="stat-value">{{ stats?.totalCount ?? '-' }}</div>
       </div>
-      <div class="stat-card stat-accent-green">
+      <div class="stat-card">
         <div class="stat-label">未使用（张）</div>
         <div class="stat-value">{{ stats?.unusedCount ?? '-' }}</div>
       </div>
-      <div class="stat-card stat-accent-cyan">
+      <div class="stat-card">
         <div class="stat-label">已使用（张）</div>
         <div class="stat-value">{{ stats?.usedCount ?? '-' }}</div>
       </div>
-      <div class="stat-card stat-accent-orange">
+      <div class="stat-card stat-feature">
         <div class="stat-label">已核销金额（元）</div>
         <div class="stat-value">{{ stats ? stats.usedAmount.toFixed(2) : '-' }}</div>
       </div>
@@ -74,9 +118,9 @@
           :pagination="false"
           :checked-row-keys="selectedKeys"
           @update:checked-row-keys="onSelectionChange"
-          :scroll-x="1200"
+          :scroll-x="990"
           size="small"
-          class="redeem-table"
+          class="redeem-table management-table"
       />
 
       <n-pagination
@@ -94,48 +138,18 @@
       </n-pagination>
     </div>
 
-    <!-- 兑换与我的记录（所有登录用户） -->
-    <div class="page-card">
-      <div class="redeem-row">
-        <n-input v-model:value="code" placeholder="输入兑换码，如 AGC-XXXXX-XXXXX-XXXXX" :maxlength="64" clearable
-                 :style="{width: '340px'}" @keyup.enter="handleRedeem"/>
-        <n-button type="primary" :loading="redeeming" :disabled="userStore.userInfo?.isGuest" @click="handleRedeem">
-          <template #icon><GiftOutline/></template>
-          兑换
-        </n-button>
-        <span class="redeem-balance">当前余额 <b :title="userStore.userInfo?.balance">{{ formatAmount(userStore.userInfo?.balance, 2, '-') }}</b> 元</span>
-      </div>
-      <p v-if="userStore.userInfo?.isGuest" class="redeem-tip">
-        访客账号不支持兑换，请注册正式账号后再兑换充值。
-      </p>
-      <n-divider class="redeem-divider"/>
-      <h3 class="card-title">我的兑换记录</h3>
-      <n-data-table
-          v-if="records.length"
-          :data="records"
-          :columns="recordColumns"
-          :loading="recordsLoading"
-          :bordered="true"
-          :pagination="false"
-          :scroll-x="900"
-          size="small"
-          class="redeem-table"
-      />
-      <n-empty v-else-if="!recordsLoading" description="还没有兑换记录，兑换后会展示在这里"/>
-      <n-pagination
-          v-if="recordsTotal > recordsPageSize"
-          v-model:page="recordsPage"
-          v-model:page-size="recordsPageSize"
-          :item-count="recordsTotal"
-          :page-sizes="[10, 20, 50]"
-          show-size-picker
-          class="table-pagination"
-          @update:page="handleRecordsPageChange"
-          @update:page-size="handleRecordsPageSizeChange"
-      >
-        <template #prefix="{ itemCount }">共 {{ itemCount ?? 0 }} 条</template>
-      </n-pagination>
-    </div>
+    <n-modal v-model:show="detailVisible" preset="card" title="兑换码详情" style="width: 520px">
+      <template v-if="selectedCode">
+        <dl class="detail-grid">
+          <div><dt>批次</dt><dd>{{ selectedCode.batchNo }}</dd></div>
+          <div><dt>状态</dt><dd>{{ statusText(selectedCode.status) }}</dd></div>
+          <div><dt>生成时间</dt><dd>{{ formatTime(selectedCode.createTime) }}</dd></div>
+          <div><dt>核销时间</dt><dd>{{ formatTime(selectedCode.usedTime) }}</dd></div>
+          <div><dt>使用人</dt><dd>{{ selectedCode.usedUsername || '—' }}</dd></div>
+          <div><dt>备注</dt><dd>{{ selectedCode.remark || '—' }}</dd></div>
+        </dl>
+      </template>
+    </n-modal>
 
     <!-- 生成兑换码弹窗（管理员）：表单 → 生成结果 -->
     <n-modal
@@ -312,6 +326,13 @@ function handleRecordsPageSizeChange(value: number) {
 // ═══════════════ 管理员：监控统计 + 码管理 ═══════════════
 const stats = ref<redeemStats | null>(null)
 const codes = ref<redeemCodeItem[]>([])
+const detailVisible = ref(false)
+const selectedCode = ref<redeemCodeItem | null>(null)
+
+function openCodeDetail(row: redeemCodeItem) {
+  selectedCode.value = row
+  detailVisible.value = true
+}
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(10)
@@ -338,23 +359,20 @@ const columns: DataTableColumns<redeemCodeItem> = [
     ]),
   },
   {title: '批次', key: 'batchNo', width: 110, ellipsis: {tooltip: true}},
-  {title: '备注', key: 'remark', width: 110, ellipsis: {tooltip: true}, render: (row) => row.remark || '-'},
-  {title: '使用人', key: 'usedUsername', width: 100, ellipsis: {tooltip: true}, render: (row) => row.usedUsername || '-'},
   {title: '核销时间', key: 'usedTime', width: 145, render: (row) => formatTime(row.usedTime)},
-  {title: '生成时间', key: 'createTime', width: 145, render: (row) => formatTime(row.createTime)},
   {
-    title: '操作', key: 'operations', width: 120, align: 'center', fixed: 'right',
+    title: '操作', key: 'operations', width: 164, align: 'center', fixed: 'right',
     render: (row) => {
+      const actions = [h(NButton, {
+        quaternary: true, size: 'tiny', onClick: () => openCodeDetail(row),
+      }, {default: () => '详情'})]
       if (row.status === 1) {
-        return h('div', {class: 'row-actions'}, [
-          h(NButton, {quaternary: true, type: 'error', size: 'small', onClick: () => handleDisable(row)}, {default: () => '停用'}),
-          h(NButton, {quaternary: true, type: 'error', size: 'small', onClick: () => handleDestroy(row)}, {default: () => '销毁'}),
-        ])
+        actions.push(h(NButton, {quaternary: true, type: 'error', size: 'tiny', onClick: () => handleDisable(row)}, {default: () => '停用'}))
       }
-      if (row.status === 0) {
-        return h(NButton, {quaternary: true, type: 'error', size: 'small', onClick: () => handleDestroy(row)}, {default: () => '销毁'})
+      if (row.status !== 2) {
+        actions.push(h(NButton, {quaternary: true, type: 'error', size: 'tiny', onClick: () => handleDestroy(row)}, {default: () => '销毁'}))
       }
-      return h('span', {class: 'op-placeholder'}, '-')
+      return h('div', {class: 'row-actions'}, actions)
     },
   },
 ]
@@ -555,6 +573,16 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.personal-redemption {
+  margin-bottom: var(--space-5);
+}
+
+.personal-redemption .redeem-row {
+  background: var(--color-panel-tint);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+}
+
 .redeem-page {
   padding: var(--space-5) var(--space-6);
 }
@@ -635,9 +663,6 @@ onMounted(() => {
   background-color: var(--color-gray-400);
 }
 
-.op-placeholder {
-  color: var(--color-text-muted);
-}
 
 .code-cell {
   display: inline-flex;

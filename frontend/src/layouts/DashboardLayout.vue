@@ -18,7 +18,7 @@
             :aria-label="item.name"
             :aria-current="isActive(item.to) ? 'page' : undefined"
         >
-          <component :is="item.icon" class="sidebar-nav-icon"/>
+          <component :is="item.icon" class="sidebar-nav-icon" aria-hidden="true"/>
           <span>{{ item.name }}</span>
         </RouterLink>
       </nav>
@@ -26,7 +26,7 @@
 
     <!-- 主内容区域 -->
     <main class="dashboard-main">
-      <!-- 内容列：宽度封顶居中（大屏下控制台内容不再无限拉伸，两侧留灰底呼吸）；
+      <!-- 内容列：宽度封顶居中；
            维护Agent 等全幅应用页（三栏对话布局）例外，占满整行 -->
       <div class="dashboard-container" :class="{'dashboard-container--full': isFullBleed}">
         <slot/>
@@ -97,7 +97,7 @@ const visibleDashItems = computed(() => {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .sidebar-nav-link {
@@ -108,7 +108,8 @@ const visibleDashItems = computed(() => {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   text-decoration: none;
-  border-radius: var(--radius-md);
+  min-height: 39px;
+  border-radius: var(--radius-lg);
   transition: all var(--transition-fast);
 }
 
@@ -119,12 +120,20 @@ const visibleDashItems = computed(() => {
 
 .sidebar-nav-link.active {
   color: var(--color-primary);
-  background-color: var(--color-primary-lighter);
+  background: var(--gradient-feature);
+  box-shadow: inset 2px 0 var(--color-primary);
   font-weight: var(--font-medium);
 }
 
+.sidebar-nav-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
 .sidebar-nav-icon {
-  font-size: 16px;
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 /* 主内容区域：浅灰画布，页面自行放置白卡 */
@@ -132,7 +141,7 @@ const visibleDashItems = computed(() => {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  background-color: var(--color-bg-layout);
+  background-color: var(--color-workspace);
   /* ── MiSans VF 字重刻度修正（仅作用于控制台内容区） ──
      VF 的 CSS 用字体内部 wght 刻度（150-700），写 400 实际渲染 ≈ 标准 550-600，
      看起来偏粗。这里按包内 README 的映射把字重令牌改回标准刻度对应的内部值：

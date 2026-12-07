@@ -147,7 +147,7 @@ describe('dashboard redemption codes (Naive UI)', () => {
     expect(mocks.getRedeemRecords).toHaveBeenCalledWith({ page: 1, pageSize: 10 })
     expect(wrapper.findAllComponents(NDataTableStub)).toHaveLength(2)
 
-    const columns = wrapper.findAllComponents(NDataTableStub)[0].props('columns') as DataTableColumns<redeemCodeItem>
+    const columns = wrapper.findAllComponents(NDataTableStub).find(table => table.classes('management-table'))!.props('columns') as DataTableColumns<redeemCodeItem>
     const selection = columns.find((column) => column.type === 'selection') as { disabled: (row: redeemCodeItem) => boolean }
     expect(selection.disabled(codes[0])).toBe(true)
     expect(selection.disabled(codes[1])).toBe(false)
@@ -157,7 +157,7 @@ describe('dashboard redemption codes (Naive UI)', () => {
     const wrapper = shallowMount(RedemptionCodes, { global: { stubs: globalStubs } })
     await flushPromises()
 
-    wrapper.findAllComponents(NDataTableStub)[0].vm.$emit('update:checkedRowKeys', [2, 3])
+    wrapper.findAllComponents(NDataTableStub).find(table => table.classes('management-table'))!.vm.$emit('update:checkedRowKeys', [2, 3])
     await nextTick()
     expect(wrapper.text()).toContain('已选 2 张')
     await wrapper.findAllComponents(NButtonStub).find((button) => button.text() === '批量停用')!.trigger('click')
@@ -173,13 +173,13 @@ describe('dashboard redemption codes (Naive UI)', () => {
 
     await wrapper.findAllComponents(NButtonStub).find((button) => button.text().includes('生成兑换码'))!.trigger('click')
     await nextTick()
-    expect(wrapper.getComponent(NModalStub).props('show')).toBe(true)
-    expect(wrapper.getComponent(NModalStub).props('preset')).toBe('card')
+    expect(wrapper.findAllComponents(NModalStub).find(modal => ['生成兑换码', '生成成功'].includes(modal.props('title')))!.props('show')).toBe(true)
+    expect(wrapper.findAllComponents(NModalStub).find(modal => ['生成兑换码', '生成成功'].includes(modal.props('title')))!.props('preset')).toBe('card')
 
     await wrapper.findAllComponents(NButtonStub).find((button) => button.text().startsWith('生成（'))!.trigger('click')
     await flushPromises()
     expect(mocks.generateRedeemCodes).toHaveBeenCalledWith(expect.objectContaining({ count: 10, amount: 10 }))
-    expect(wrapper.getComponent(NModalStub).text()).toContain('AGC-NEW-1')
+    expect(wrapper.findAllComponents(NModalStub).find(modal => ['生成兑换码', '生成成功'].includes(modal.props('title')))!.text()).toContain('AGC-NEW-1')
 
     await wrapper.findAllComponents(NButtonStub).find((button) => button.text().includes('复制全部'))!.trigger('click')
     expect(mocks.copyText).toHaveBeenCalledWith('AGC-NEW-1\nAGC-NEW-2', '已复制全部兑换码')

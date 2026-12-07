@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, h, ref, watch } from 'vue'
+import { computed, h, ref, watch, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NAvatar, NButton, NDropdown } from 'naive-ui'
+import { NAvatar, NButton, NDropdown, NIcon } from 'naive-ui'
 import {
   BookOutline,
   ChevronDownOutline,
@@ -11,8 +11,7 @@ import {
   SwapVerticalOutline,
 } from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
-// 顶栏小尺寸主标：由 src/assets/brand/logosmall.png 生成（首屏节点用 logo.png）
-import logoImage from '@/assets/images/logo-icon.png'
+import logoImage from '@/assets/images/agenticapi-mark.png'
 import { navItems } from '@/constants/nav'
 import { useUserStore } from '@/stores/user'
 import { confirmDialog } from '@/utils/feedback'
@@ -54,17 +53,18 @@ const balanceText = computed(() => formatAmount(userStore.userInfo?.balance, 2, 
 
 // 窄屏导航与用户菜单统一使用数据驱动 options，图标通过显式组件渲染
 const mobileNavOptions = navItems.map(item => ({label: item.label, key: item.to}))
+const menuIcon = (icon: Component) => () => h(NIcon, {size: 16, component: icon})
 const userMenuOptions = computed(() => [
   {
     key: 'balance',
     label: `余额 ${balanceText.value} 元`,
-    icon: () => h(KeyOutline),
+    icon: menuIcon(KeyOutline),
     props: {class: 'user-balance-option'},
   },
-  {key: 'avatar', label: '切换头像', icon: () => h(SwapVerticalOutline)},
-  {key: 'docs', label: '使用文档', icon: () => h(BookOutline)},
+  {key: 'avatar', label: '切换头像', icon: menuIcon(SwapVerticalOutline)},
+  {key: 'docs', label: '使用文档', icon: menuIcon(BookOutline)},
   {key: 'divider', type: 'divider' as const},
-  {key: 'logout', label: '退出登录', icon: () => h(LogOutOutline)},
+  {key: 'logout', label: '退出登录', icon: menuIcon(LogOutOutline)},
 ])
 const userMenuShow = ref(false)
 
@@ -125,7 +125,7 @@ const handleUserCommand = (key: string | number) => {
     <div class="header-inner container flex-between">
       <!-- 【导航栏左侧】品牌与LOGO -->
       <RouterLink class="header-brand" to="/home">
-        <img class="brand-logo-img" :src="logoImage" alt="AgenticAPI Logo"/>
+        <img class="brand-logo-img" :src="logoImage" alt="" width="38" height="38"/>
         <span class="brand-text">Agentic<span class="brand-accent">API</span></span>
       </RouterLink>
 
@@ -170,12 +170,13 @@ const handleUserCommand = (key: string | number) => {
               :aria-label="`打开${userStore.displayName}的用户菜单`"
             >
               <!-- 有预设头像显示图片，否则回退首字符；Naive Avatar 负责圆形裁切 -->
-              <n-avatar v-if="avatarUrl" :size="32" class="user-avatar user-avatar-img">
-                <img :src="avatarUrl" alt="头像"/>
+              <n-avatar v-if="avatarUrl" :src="avatarUrl" :size="32" :img-props="{alt: '头像'}"
+                        class="user-avatar user-avatar-img">
+                <template #fallback>{{ userStore.displayName.charAt(0) }}</template>
               </n-avatar>
               <n-avatar v-else :size="32" class="user-avatar">{{ userStore.displayName.charAt(0) }}</n-avatar>
               <span class="user-name" :title="userStore.displayName">{{ userStore.displayName }}</span>
-              <ChevronDownOutline class="user-arrow"/>
+              <ChevronDownOutline class="user-arrow" aria-hidden="true"/>
             </button>
           </n-dropdown>
         </template>
@@ -233,9 +234,12 @@ const handleUserCommand = (key: string | number) => {
 }
 
 .brand-logo-img {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-md);
+  width: 38px;
+  height: 38px;
+  padding: 2px;
+  border: 1px solid #e7e4f5;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #fbfdff, #f0edff);
   object-fit: contain;
 }
 
@@ -365,17 +369,11 @@ const handleUserCommand = (key: string | number) => {
 }
 
 .user-avatar {
+  flex: none;
   background-color: var(--color-primary);
   color: var(--color-on-primary);
   font-size: 13px;
   font-weight: var(--font-semibold);
-}
-
-/* 图片头像：img 撑满圆框裁剪（Arco avatar 自带 overflow:hidden 兜底） */
-.user-avatar-img img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 /* 下拉菜单：余额数字等宽对齐（UI 规范数字口径） */
@@ -393,8 +391,10 @@ const handleUserCommand = (key: string | number) => {
 }
 
 .user-arrow {
+  flex: none;
+  width: 13px;
+  height: 13px;
   color: var(--color-text-muted);
-  font-size: 13px;
 }
 
 @media (max-width: 768px) {
