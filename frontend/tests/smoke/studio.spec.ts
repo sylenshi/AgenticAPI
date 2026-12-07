@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, nextTick } from 'vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
+import { NIcon } from 'naive-ui'
 import type { modelInfoSchema } from '@/types'
 
 const mocks = vi.hoisted(() => ({
@@ -292,6 +293,22 @@ describe('ChatInput (Naive UI)', () => {
 })
 
 describe('SessionSidebar (Naive UI)', () => {
+  it('renders dropdown icons through a sized NIcon', () => {
+    useStudioStore().createSession()
+    const wrapper = shallowMount(SessionSidebar, { global: { stubs: globalStubs } })
+    const options = wrapper.getComponent(NDropdownStub).props('options') as Array<{
+      key: string
+      icon?: () => { type: unknown; props: { size: number; component: unknown } }
+    }>
+
+    for (const key of ['rename', 'export', 'delete']) {
+      const icon = options.find((option) => option.key === key)!.icon!()
+      expect(icon.type).toBe(NIcon)
+      expect(icon.props.size).toBe(16)
+      expect(icon.props.component).toBeDefined()
+    }
+  })
+
   it('filters sessions and validates rename before closing the modal', async () => {
     const store = useStudioStore()
     const first = store.createSession()

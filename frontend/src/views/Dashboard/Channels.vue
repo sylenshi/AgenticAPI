@@ -201,10 +201,10 @@ const columns: DataTableColumns<channelInfoSchema> = [
           size: 'small',
           'aria-label': `切换渠道 ${row.channelName} 状态`,
           'onUpdate:value': (val: boolean) => handleStatusChange(row, val),
-        }, {checked: () => '启用', unchecked: () => '停用'}),
+        }),
   },
   {title: 'Base URL', key: 'baseUrl', width: 230, ellipsis: {tooltip: true},
-    render: (row) => h('code', row.baseUrl)},
+    render: (row) => h('code', {class: 'channel-base-url'}, row.baseUrl)},
   {
     title: '支持模型',
     key: 'supportModels',
@@ -444,6 +444,10 @@ onMounted(() => {
 
 .channels-page {
   padding: var(--space-5) var(--space-6);
+}
+
+.channel-base-url {
+  font-family: 'Times New Roman', Times, serif;
 }
 
 /* 顶部操作栏 */

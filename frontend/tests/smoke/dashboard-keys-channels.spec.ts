@@ -170,6 +170,21 @@ describe('dashboard keys and channels (Naive UI)', () => {
     expect(mocks.deleteKey).toHaveBeenCalledWith(1)
   })
 
+  it('keeps channel switches text-free and gives base URLs a dedicated font class', async () => {
+    const wrapper = shallowMount(Channels, { global: { stubs: globalStubs } })
+    await flushPromises()
+
+    const columns = wrapper.getComponent(NDataTableStub).props('columns') as DataTableColumns<channelInfoSchema>
+    const status = columns.find((column) => column.key === 'status') as { render: (row: channelInfoSchema) => { children: unknown } }
+    const baseUrl = columns.find((column) => column.key === 'baseUrl') as {
+      render: (row: channelInfoSchema) => { props: { class: string }; children: string }
+    }
+
+    expect(status.render(channel).children).toBeNull()
+    expect(baseUrl.render(channel).props.class).toBe('channel-base-url')
+    expect(baseUrl.render(channel).children).toBe(channel.baseUrl)
+  })
+
   it('opens the channel edit drawer and preserves the disabled channel name', async () => {
     const wrapper = shallowMount(Channels, { global: { stubs: globalStubs } })
     await flushPromises()

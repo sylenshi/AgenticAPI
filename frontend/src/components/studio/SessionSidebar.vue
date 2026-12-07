@@ -81,7 +81,8 @@
 
 <script setup lang="ts">
 import {ref, computed, h} from 'vue'
-import {NButton, NDropdown, NForm, NFormItem, NInput, NModal} from 'naive-ui'
+import type {Component} from 'vue'
+import {NButton, NDropdown, NForm, NFormItem, NIcon, NInput, NModal} from 'naive-ui'
 import {AddOutline, CloseOutline, CreateOutline, DownloadOutline, EllipsisHorizontalOutline, SearchOutline, TrashOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import {useStudioStore} from '@/stores/studio'
@@ -145,11 +146,12 @@ function formatTime(timestamp: number): string {
     return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+const menuIcon = (icon: Component) => () => h(NIcon, {size: 16, component: icon})
 const sessionOptions = [
-    {label: '重命名', key: 'rename', icon: () => h(CreateOutline)},
-    {label: '导出 Markdown', key: 'export', icon: () => h(DownloadOutline)},
+    {label: '重命名', key: 'rename', icon: menuIcon(CreateOutline)},
+    {label: '导出 Markdown', key: 'export', icon: menuIcon(DownloadOutline)},
     {type: 'divider' as const, key: 'divider'},
-    {label: '删除', key: 'delete', icon: () => h(TrashOutline)},
+    {label: '删除', key: 'delete', icon: menuIcon(TrashOutline)},
 ]
 
 function handleSessionAction(key: string, session: studioSession) {
