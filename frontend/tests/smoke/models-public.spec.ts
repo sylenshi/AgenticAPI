@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   updateModel: vi.fn(),
   deleteModel: vi.fn(),
   testModel: vi.fn(),
+  adminTestModel: vi.fn(),
   getKeys: vi.fn(),
   confirmDialog: vi.fn(),
   copyText: vi.fn(),
@@ -77,6 +78,7 @@ vi.mock('@/api/models', () => ({
   updateModel: mocks.updateModel,
   deleteModel: mocks.deleteModel,
   testModel: mocks.testModel,
+  adminTestModel: mocks.adminTestModel,
 }))
 
 vi.mock('@/api/keys', () => ({ getKeys: mocks.getKeys }))
@@ -197,6 +199,12 @@ const ModelAddDrawerStub = defineComponent({
   template: '<aside class="add-drawer-stub" />',
 })
 
+const ModelProbeModalStub = defineComponent({
+  props: ['show', 'models'],
+  emits: ['update:show'],
+  template: '<section class="probe-modal-stub" />',
+})
+
 const ModelConfigFormStub = defineComponent({
   props: ['form', 'channelNameList', 'showName'],
   template: '<div class="config-form-stub" />',
@@ -231,6 +239,7 @@ const globalStubs = {
   ModelCard: ModelCardStub,
   ModelDetailDrawer: ModelDetailDrawerStub,
   ModelAddDrawer: ModelAddDrawerStub,
+  ModelProbeModal: ModelProbeModalStub,
   ModelConfigForm: ModelConfigFormStub,
   ModelExamplePanel: ModelExamplePanelStub,
 }
@@ -298,6 +307,32 @@ describe('Models page (Naive UI)', () => {
     expect(wrapper.findAllComponents(ModelCardStub)).toHaveLength(15)
     expect(pagination.props('page')).toBe(1)
     expect(pagination.props('pageSize')).toBe(16)
+  })
+
+  it('shows one-click probe only to admins and passes every enabled model', async () => {
+    mocks.models = [
+      createModel(0),
+      createModel(1, {status: false}),
+      createModel(2),
+    ]
+    const wrapper = shallowMount(Models, { global: { stubs: globalStubs } })
+    const probeButton = wrapper.findAllComponents(NButtonStub).find((button) => button.text() === '一键拨测')!
+    expect(probeButton.exists()).toBe(true)
+
+    wrapper.findComponent(ModelFilterAsideStub).vm.$emit('update:keyword', 'model-1')
+    await nextTick()
+    await probeButton.trigger('click')
+
+    const modal = wrapper.findComponent(ModelProbeModalStub)
+    expect(modal.props('show')).toBe(true)
+    expect((modal.props('models') as modelInfoSchema[]).map((model) => model.name)).toEqual(['model-1', 'model-3'])
+  })
+
+  it('hides one-click probe from non-admin users', () => {
+    mocks.isAdmin = false
+    const wrapper = shallowMount(Models, { global: { stubs: globalStubs } })
+
+    expect(wrapper.findAllComponents(NButtonStub).some((button) => button.text() === '一键拨测')).toBe(false)
   })
 
   it('removes filter chips and offers a clear action from the empty state', async () => {

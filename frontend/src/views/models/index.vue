@@ -71,6 +71,11 @@
           {{ filterCollapsed ? '展开筛选' : '筛选条件' }}
           <span v-if="activeFilterCount" class="filter-entry-count">{{ activeFilterCount }}</span>
         </n-button>
+        <n-button v-if="userStore.isAdmin" class="probe-all-entry" secondary size="small"
+                  :disabled="!enabledProbeModels.length" @click="probeAllVisible = true">
+          <template #icon><FlashOutline/></template>
+          一键拨测
+        </n-button>
       </div>
 
       <!-- 【页面主体】模型卡片网格 -->
@@ -116,6 +121,8 @@
           :channel-name-list="channelNameList"
           @add="handleAddModel"
       />
+
+      <ModelProbeModal v-model:show="probeAllVisible" :models="enabledProbeModels"/>
     </div>
   </div>
 </template>
@@ -124,7 +131,7 @@
 
 import {reactive, ref, computed, watch, nextTick, onMounted, onBeforeUnmount} from 'vue'
 import {NButton, NEmpty, NIcon, NInput, NPagination, NTag} from 'naive-ui'
-import {AddOutline, FilterOutline, SearchOutline} from '@vicons/ionicons5'
+import {AddOutline, FilterOutline, FlashOutline, SearchOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import {addModel, updateModel, deleteModel} from '@/api/models'
 import {getErrorMessage} from '@/api/request'
@@ -138,6 +145,7 @@ import ModelFilterAside from '@/components/models/ModelFilterAside.vue'
 import ModelCard from '@/components/models/ModelCard.vue'
 import ModelDetailDrawer from '@/components/models/ModelDetailDrawer.vue'
 import ModelAddDrawer from '@/components/models/ModelAddDrawer.vue'
+import ModelProbeModal from '@/components/models/ModelProbeModal.vue'
 import type {modelInfoSchema, modelSortField, modelSortOrder} from '@/types'
 
 /** ═══════════ 从pinia中获取全量的模型状态 ═══════════ */
@@ -150,6 +158,10 @@ const {channelNameList} = storeToRefs(channelList)
 
 /** ═══════════ 当前登录用户状态（区分管理员/普通用户） ═══════════ */
 const userStore = useUserStore()
+
+// 一键拨测始终覆盖全部启用模型，不受当前筛选与分页影响
+const enabledProbeModels = computed(() => totalModelList.value.filter(model => model.status))
+const probeAllVisible = ref(false)
 
 /** ═══════════ 筛选与分页状态（侧栏组件通过 v-model 双向绑定这些状态） ═══════════ */
 

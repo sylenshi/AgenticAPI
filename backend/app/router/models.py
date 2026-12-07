@@ -54,6 +54,23 @@ async def test_model(
     return success_response(message="模型响应成功", data=response)
 
 
+@router.post("/admin/test/{model_name}")
+async def admin_test_model(
+        model_name: str,
+        db: AsyncSession = Depends(get_db),
+        admin=Depends(get_current_admin),
+):
+    """管理员拨测模型：供模型广场一键拨测串行调用，不受普通拨测的 60s 冷却与分组限制。"""
+    response = await model_service.test_model(
+        db,
+        model_name,
+        admin,
+        enforce_cooldown=False,
+        enforce_group=False,
+    )
+    return success_response(message="管理员拨测成功", data=response)
+
+
 @router.put("/{model_name}")
 async def put_model(
         model_name: str,

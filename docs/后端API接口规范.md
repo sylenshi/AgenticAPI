@@ -195,6 +195,7 @@ if await channel_crud.get_id_by_name(db, channel_name):
 | PUT    | `/models/{model_name}`      | 需管理员 | 更新模型（name 为定位键，不可被更新） |
 | DELETE | `/models/{model_name}`      | 需管理员 | 删除模型                  |
 | POST   | `/models/test/{model_name}` | 需登录  | 模型拨测（每用户 60s 冷却）     |
+| POST   | `/models/admin/test/{model_name}` | 需管理员 | 管理员拨测（供一键拨测串行调用，无单次冷却与分组限制） |
 
 #### GET /models
 
@@ -257,6 +258,14 @@ if await channel_crud.get_id_by_name(db, channel_name):
 - **频控**：每用户 60 秒冷却，冷却期内请求返回 429 `拨测过于频繁，请 60 秒后再试`。
 - 成功响应：`message": "模型响应成功"`，`data: { ok, model, latencyMs, reply }`
 - 错误响应：模型不存在 → 404；分组无权限 → 403；上游失败 → 502（detail 带真实原因）。
+
+#### POST /models/admin/test/{model_name}
+
+- 仅供模型广场管理员“一键拨测”使用：前端按启用模型列表串行调用，每完成一个即更新进度弹窗。
+- 鉴权：`get_current_admin`，普通用户/访客返回 403。
+- 复用普通拨测的真实中转调用、API Key、计费、日志、超时与错误处理；不检查也不写入普通拨测的 60s 用户冷却，且不受模型分组限制。
+- 成功响应：`message: "管理员拨测成功"`，`data: { ok, model, latencyMs, reply }`。
+- 错误响应：模型不存在或停用 → 404；未绑定 API 密钥 → 400；上游失败 → 502（message 带真实原因）。
 
 ### 3.3 上游运维（`/operations`）
 

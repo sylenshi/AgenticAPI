@@ -126,30 +126,40 @@ PROBE_COOLDOWN_SECONDS = 60
 _probe_last_ts: dict[int, float] = {}
 
 
-async def test_model(db: AsyncSession, model_name: str, user: UserTabel) -> dict:
+async def test_model(
+        db: AsyncSession,
+        model_name: str,
+        user: UserTabel,
+        *,
+        enforce_cooldown: bool = True,
+        enforce_group: bool = True,
+) -> dict:
     """
     模型拨测：走本站对外中转接口，与真实调用方同链路（正常计费、记录日志）。
     地址取自 backend/.env 的 PUBLIC_BASE_URL，部署到公网后无需改代码。
 
     分组权限前置校验（与中转一致）：free 分组模型人人可拨，vip 分组模型仅 vip
-    用户可拨——避免把无权调用伪装成"渠道异常"返回给用户。
+    用户可拨——避免把无权调用伪装成"渠道异常"返回给用户。管理员批量拨测可显式
+    关闭单次冷却与分组限制，仍复用同一真实调用链路。
     """
     model = await model_crud.get_by_name(db, model_name)
     if not model or not model.get("status"):
         raise HTTPException(status_code=404, detail=f"模型 {model_name} 不存在或已停用")
-    if model.get("model_group") != "free" and user.user_group != "vip":
+    if enforce_group and model.get("model_group") != "free" and user.user_group != "vip":
         raise HTTPException(status_code=403, detail=f"当前用户分组（{user.user_group}）无权拨测模型 {model_name}")
 
     api_key = await user_crud.get_api_key_by_user_id(db, user.id)
     if not api_key:
         raise HTTPException(status_code=400, detail="用户未绑定API密钥")
 
-    # 冷却检查在真正发起上游调用前：失败/成功都计一次，防止拿拨测当免费生成接口刷
-    now_ts = time.time()
-    last_ts = _probe_last_ts.get(user.id)
-    if last_ts is not None and now_ts - last_ts < PROBE_COOLDOWN_SECONDS:
-        raise HTTPException(status_code=429, detail=f"拨测过于频繁，请 {PROBE_COOLDOWN_SECONDS} 秒后再试")
-    _probe_last_ts[user.id] = now_ts
+    # 冷却检查在真正发起上游调用前：失败/成功都计一次，防止拿拨测当免费生成接口刷。
+    # 管理员批量拨测显式关闭单次冷却，由前端串行执行并在弹窗中展示进度。
+    if enforce_cooldown:
+        now_ts = time.time()
+        last_ts = _probe_last_ts.get(user.id)
+        if last_ts is not None and now_ts - last_ts < PROBE_COOLDOWN_SECONDS:
+            raise HTTPException(status_code=429, detail=f"拨测过于频繁，请 {PROBE_COOLDOWN_SECONDS} 秒后再试")
+        _probe_last_ts[user.id] = now_ts
 
     url = f"{server_setting.RELAY_BASE_URL}/chat/completions"
     headers = {

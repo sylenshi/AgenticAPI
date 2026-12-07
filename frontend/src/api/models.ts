@@ -21,8 +21,23 @@ export function updateModel(modelName: string, data: Partial<modelInfoSchema>) {
 export function deleteModel(modelName: string) {
     return request.delete(`/models/${encodeURIComponent(modelName)}`)
 }
+export interface modelProbeResult {
+    ok: boolean
+    model: string
+    latencyMs: number
+    reply: string
+}
+
 /** 拨测模型（POST，规范 §3.2；后端有每用户 60s 冷却；单独放宽超时与后端 180s 拨测超时对齐，覆盖全局 axios 的 30s） */
 export function testModel(modelName: string) {
-    return request.post(`/models/test/${encodeURIComponent(modelName)}`, null, {timeout: 200000})
+    return request.post<modelProbeResult>(`/models/test/${encodeURIComponent(modelName)}`, null, {timeout: 200000})
+}
+
+/** 管理员拨测模型：供一键拨测串行调用，不受普通拨测的 60s 冷却与分组限制 */
+export function adminTestModel(modelName: string, signal?: AbortSignal) {
+    return request.post<modelProbeResult>(`/models/admin/test/${encodeURIComponent(modelName)}`, null, {
+        timeout: 200000,
+        signal,
+    })
 }
 
