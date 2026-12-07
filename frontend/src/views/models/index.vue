@@ -472,16 +472,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-.models-head::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: min(62%, 670px);
-  background: url('@/assets/illustrations/model-prism.webp') right 42% / cover no-repeat;
-  mask-image: linear-gradient(90deg, transparent, black 52%);
-  pointer-events: none;
-}
-
 .models-heading {
   position: relative;
   display: flex;

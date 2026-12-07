@@ -2,11 +2,15 @@
 
 <template>
   <div class="channels-page">
-    <!-- 【顶部操作栏】标题、搜索框、操作按钮 -->
+    <!-- 【页面标题】标题与渠道数量 -->
     <header class="page-head workspace-head">
       <h2>渠道配置</h2>
       <p class="page-head-desc">{{ filteredChannels.length }} 个渠道</p>
-      <div class="filter-bar action-bar">
+    </header>
+
+    <!-- 【渠道列表】表格展示：白卡容器与其他控制台页统一 -->
+    <div class="page-card">
+      <div class="filter-bar filter-bar--plain action-bar">
         <n-input v-model:value="searchKeyword" placeholder="搜索渠道名称" clearable class="search-box">
           <template #prefix>
             <SearchOutline/>
@@ -27,16 +31,12 @@
           </n-button>
         </div>
       </div>
-    </header>
-
-    <!-- 【渠道列表】表格展示：白卡容器与其他控制台页统一 -->
-    <div class="page-card">
       <n-data-table
           :data="filteredChannels"
           :loading="loading"
           :columns="columns"
           :row-key="(row: channelInfoSchema) => row.channelName"
-          :bordered="true"
+          :bordered="false"
           :pagination="false"
           :scroll-x="980"
           size="small"
@@ -435,7 +435,7 @@ onMounted(() => {
 }
 
 .drawer-header {
-  background: var(--gradient-panel);
+  background: var(--color-white);
 }
 
 .drawer-body {
@@ -456,10 +456,11 @@ onMounted(() => {
 .search-box {
   flex: 1;
   max-width: 320px;
-  margin-left: auto;
+  min-width: 160px;
 }
 
 .action-buttons {
+  margin-left: auto;
   display: flex;
   gap: var(--space-2);
 }

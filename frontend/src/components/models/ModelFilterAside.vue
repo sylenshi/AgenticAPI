@@ -6,7 +6,12 @@
     <div class="filter-aside-inner">
       <div class="panel-head">
         <div class="panel-head-left">
-          <span class="panel-icon"><FilterOutline/></span>
+          <span class="panel-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h2m4 0h12"/>
+              <path d="M9 3.5v5M15 9.5v5M7 15.5v5"/>
+            </svg>
+          </span>
           <div class="panel-heading">
             <span class="panel-title">筛选模型</span>
             <span class="panel-subtitle">{{ activeFilterCount ? `${activeFilterCount} 项筛选生效` : '排序、分组与能力' }}</span>
@@ -75,7 +80,7 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {NButton, NSelect, NSwitch} from 'naive-ui'
-import {CloseOutline, FilterOutline, RefreshOutline} from '@vicons/ionicons5'
+import {CloseOutline, RefreshOutline} from '@vicons/ionicons5'
 import type {modelSortField, modelSortOrder} from '@/types'
 
 const props = defineProps<{
@@ -203,9 +208,14 @@ defineExpose({focusClose})
   height: 30px;
   flex-shrink: 0;
   border-radius: var(--radius-md);
-  background: var(--color-primary-lighter);
-  color: var(--color-primary);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
   font-size: var(--text-base);
+}
+
+.panel-icon svg {
+  width: 20px;
+  height: 20px;
 }
 
 .panel-heading {

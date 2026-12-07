@@ -282,7 +282,7 @@ onMounted(() => {
 
 .message-row {
     display: flex;
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-6);
 }
 
 .message-row.user {
@@ -323,7 +323,8 @@ onMounted(() => {
     width: 32px;
     height: 32px;
     border-radius: var(--radius-md);
-    background: var(--color-violet-lighter);
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
     color: var(--color-text-secondary);
 }
 
@@ -377,8 +378,10 @@ onMounted(() => {
 /* 助手气泡改白底描边：与浅灰画布分层，不再是一块灰矩形 */
 .assistant-bubble {
     background: var(--color-white);
-    border: 1px solid var(--color-panel-border);
-    border-top-left-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-panel);
+    padding: var(--space-5);
+    box-shadow: var(--shadow-sm);
     width: 100%;
 }
 
@@ -427,7 +430,7 @@ onMounted(() => {
     margin-bottom: var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
-    background: var(--color-panel-tint);
+    background: var(--color-bg-subtle);
     overflow: hidden;
 }
 
@@ -705,6 +708,8 @@ onMounted(() => {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
     margin-top: var(--space-3);
     padding-top: var(--space-2);
     border-top: 1px solid var(--color-border);
@@ -719,6 +724,7 @@ onMounted(() => {
 
 .message-actions {
     display: inline-flex;
+    margin-left: auto;
     gap: var(--space-1);
 }
 

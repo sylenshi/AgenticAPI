@@ -4,7 +4,11 @@
   <div class="userlist-page">
     <header class="page-head workspace-head">
       <h2>用户管理</h2>
-      <div class="filter-bar userlist-toolbar">
+    </header>
+
+
+    <div class="page-card">
+      <div class="filter-bar filter-bar--plain userlist-toolbar">
         <n-input v-model:value="keyword" placeholder="按用户名/昵称搜索" clearable :style="{width: '220px'}"
                  @keyup.enter="handleSearch" @clear="handleSearch"/>
         <n-button type="primary" @click="handleSearch">
@@ -15,10 +19,6 @@
         </n-button>
         <span class="userlist-total">共 {{ total }} 个用户</span>
       </div>
-    </header>
-
-
-    <div class="page-card">
       <div v-if="selectedKeys.length" class="filter-bar selection-bar">
         <span>已选 {{ selectedKeys.length }} 人</span>
         <n-button size="small" type="error" @click="handleBatchDelete()">批量删除</n-button>
@@ -29,7 +29,7 @@
           :data="users"
           :columns="columns"
           :loading="loading"
-          :bordered="true"
+          :bordered="false"
           :pagination="false"
           v-model:checked-row-keys="selectedKeys"
           :scroll-x="785"
@@ -151,11 +151,13 @@ const userGroupOptions = [
 const columns: DataTableColumns<adminUserItem> = [
   {type: 'selection'},
   {
-    title: '用户', key: 'username', width: 260, ellipsis: {tooltip: true},
+    title: '用户', key: 'username', width: 260,
     render: (row) => h('div', {class: 'username-cell'}, [
-      h('strong', row.username),
-      row.isGuest ? h(NTag, {size: 'small'}, {default: () => '访客'}) : null,
-      row.isAdmin ? h(NTag, {type: 'info', size: 'small'}, {default: () => '管理员'}) : null,
+      h('div', {class: 'username-primary'}, [
+        h('strong', {class: 'username-text'}, row.username),
+        row.isGuest ? h(NTag, {size: 'small'}, {default: () => '访客'}) : null,
+        row.isAdmin ? h(NTag, {type: 'info', size: 'small'}, {default: () => '管理员'}) : null,
+      ]),
       row.nickname && row.nickname !== row.username ? h('span', {class: 'nickname'}, row.nickname) : null,
     ]),
   },
@@ -275,17 +277,38 @@ onMounted(load)
 }
 
 
-.username-cell {
-  display: inline-flex;
+/* NDataTable 的 render 回调创建的节点没有本页 scope 属性。 */
+.userlist-page :deep(.username-cell) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-1) 0;
+}
+
+.userlist-page :deep(.username-primary) {
+  display: flex;
   align-items: center;
-  gap: var(--space-1);
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-width: 100%;
 }
 
-.nickname {
+.userlist-page :deep(.username-text),
+.userlist-page :deep(.nickname) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userlist-page :deep(.nickname) {
   color: var(--color-text-secondary);
+  font-size: var(--text-xs);
 }
 
-.user-balance {
+.userlist-page :deep(.user-balance) {
   font-family: var(--font-mono);
 }
 
@@ -312,7 +335,7 @@ onMounted(load)
 }
 
 .user-drawer-head {
-  background: var(--gradient-panel);
+  background: var(--color-white);
   border-bottom: 1px solid var(--color-panel-border);
 }
 

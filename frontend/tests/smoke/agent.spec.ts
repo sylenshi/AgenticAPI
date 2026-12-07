@@ -85,6 +85,11 @@ const NSelectStub = defineComponent({
   emits: ['update:value'],
   template: '<div class="select-stub" />',
 })
+const NDropdownStub = defineComponent({
+  props: ['options', 'trigger'],
+  emits: ['select'],
+  template: '<div><slot /></div>',
+})
 const NTooltipStub = defineComponent({
   props: ['placement'],
   template: '<div><slot name="trigger" /><slot /></div>',
@@ -108,12 +113,15 @@ const globalStubs = {
   AgentInput: AgentInputStub,
   Button: NButtonStub,
   Select: NSelectStub,
+  Dropdown: NDropdownStub,
   Tooltip: NTooltipStub,
   Progress: NProgressStub,
   Modal: NModalStub,
   Tag: NTagStub,
   AddOutline: true,
   BulbOutline: true,
+  ChatbubbleOutline: true,
+  EllipsisHorizontalOutline: true,
   DownloadOutline: true,
   HardwareChipOutline: true,
   ShieldCheckmarkOutline: true,
@@ -201,11 +209,11 @@ describe('AgentChat (Naive UI)', () => {
     const wrapper = shallowMount(AgentChat, { global: { stubs: globalStubs } })
     await flushPromises()
 
-    await wrapper.findAllComponents(NButtonStub).find((button) => button.text() === '提示')!.trigger('click')
+    await wrapper.findAllComponents(NButtonStub).find((button) => button.text() === '使用提示')!.trigger('click')
     expect(wrapper.findAllComponents(NModalStub)[0].props('show')).toBe(true)
     expect(wrapper.findAllComponents(NModalStub)[0].text()).toContain('对话与计费')
 
-    await wrapper.findAllComponents(NButtonStub).find((button) => button.text() === '安全')!.trigger('click')
+    await wrapper.findAllComponents(NButtonStub).find((button) => button.text() === '安全说明')!.trigger('click')
     expect(wrapper.findAllComponents(NModalStub)[1].props('show')).toBe(true)
     expect(wrapper.findAllComponents(NModalStub)[1].text()).toContain('操作确认')
   })
@@ -252,6 +260,35 @@ describe('AgentChat (Naive UI)', () => {
     wrapper.unmount()
     expect(disconnect).toHaveBeenCalledTimes(1)
     expect(mocks.stopTask).not.toHaveBeenCalled()
+  })
+
+  it('requires confirmation before deleting a session from its menu', async () => {
+    mocks.confirmDialog.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    const wrapper = shallowMount(AgentChat, { global: { stubs: globalStubs } })
+    await flushPromises()
+
+    wrapper.getComponent(NDropdownStub).vm.$emit('select', 'delete')
+    await flushPromises()
+    expect(mocks.confirmDialog).toHaveBeenCalledWith(expect.stringContaining('不可恢复'), '删除会话', '删除', true)
+    expect(mocks.deleteSession).not.toHaveBeenCalled()
+
+    wrapper.getComponent(NDropdownStub).vm.$emit('select', 'delete')
+    await flushPromises()
+    expect(mocks.deleteSession).toHaveBeenCalledWith(1)
+  })
+
+  it('exports the session chosen in the menu without switching the active conversation', async () => {
+    mocks.listSessions.mockResolvedValue({ data: { list: [session, { ...session, sessionId: 2, title: '另一会话' }] } })
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:test') })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    const wrapper = shallowMount(AgentChat, { global: { stubs: globalStubs } })
+    await flushPromises()
+
+    wrapper.findAllComponents(NDropdownStub)[1].vm.$emit('select', 'export')
+    await flushPromises()
+    expect(mocks.exportSession).toHaveBeenCalledWith(2)
+    expect(useAgentStore().currentSessionId).toBe(1)
   })
 })
 

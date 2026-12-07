@@ -179,7 +179,7 @@ const formatNumber = (value?: number | string) => {
   gap: var(--space-2);
   flex-shrink: 0;
   padding: var(--space-5) var(--space-6);
-  background: var(--gradient-panel);
+  background: var(--color-white);
   border-bottom: 1px solid var(--color-border);
 }
 

@@ -21,7 +21,7 @@
           </div>
 
           <!-- 对话记录筛选栏 -->
-          <div class="filter-bar">
+          <div class="filter-bar filter-bar--plain">
             <div class="filter-controls">
               <n-input
                   v-if="userStore.isAdmin"
@@ -100,7 +100,7 @@
         <!-- ══════════ 标签二：调用日志 ══════════ -->
         <n-tab-pane name="logs" tab="调用日志" display-directive="show:lazy">
           <!-- 日志筛选栏 -->
-          <div class="filter-bar">
+          <div class="filter-bar filter-bar--plain">
             <div class="filter-controls">
               <n-select v-model:value="logFilter.type" placeholder="日志类型" clearable class="control-130"
                         :options="logTypeOptions" @update:value="searchLogs"/>
@@ -154,7 +154,7 @@
         <!-- ══════════ 标签三：数据看板 ══════════ -->
         <n-tab-pane name="stats" tab="数据看板" display-directive="show:lazy">
           <!-- 时间范围 / 粒度 / 刷新 -->
-          <div class="filter-bar">
+          <div class="filter-bar filter-bar--plain">
             <div class="filter-controls">
               <n-date-picker
                   v-model:value="statsTimeRange" type="datetimerange" clearable
@@ -180,7 +180,7 @@
 
           <template v-if="hasStatsData && !statsError">
             <!-- 曲线维度选择：按模型拆分 + 可选总计 -->
-            <div class="filter-bar">
+            <div class="filter-bar filter-bar--plain">
               <span class="model-filter-label">曲线维度：</span>
               <n-select
                   v-model:value="selectedModels" multiple clearable :max-tag-count="3"
@@ -568,8 +568,15 @@ watch([statsTimeRange, granularity], loadStats)
   height: 100%;
   overflow-y: auto;
   padding: var(--space-5) var(--space-6) var(--space-6);
-  max-width: 1440px;
-  margin: 0 auto;
+  background: var(--color-workspace);
+  box-sizing: border-box;
+}
+
+.monitor-head,
+.monitor-body {
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .monitor-head {
@@ -577,10 +584,41 @@ watch([statsTimeRange, granularity], loadStats)
 }
 
 .monitor-body {
-    background-color: var(--color-white);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-panel);
-    padding: var(--space-4) var(--space-5);
+  padding: 0;
+}
+
+/* 指标共用一条白色信息带，图表作为同级模块置于浅灰画布。 */
+.monitor-body .stat-cards {
+  gap: 0;
+  padding: var(--space-4) 0;
+  background: var(--color-white);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-panel);
+}
+
+.monitor-body .stat-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--space-2) var(--space-6);
+}
+
+.monitor-body .stat-card + .stat-card {
+  border-left: 1px solid var(--color-border);
+}
+
+.monitor-body .filter-bar {
+  margin-bottom: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .monitor-page { padding: var(--space-3); }
+  .monitor-body .stat-cards { grid-template-columns: 1fr; padding: 0 var(--space-4); }
+  .monitor-body .stat-card { padding: var(--space-3) 0; }
+  .monitor-body .stat-card + .stat-card {
+    border-left: 0;
+    border-top: 1px solid var(--color-border-subtle);
+  }
 }
 
 .filter-controls {
@@ -624,7 +662,7 @@ watch([statsTimeRange, granularity], loadStats)
   justify-content: space-between;
   align-items: center;
   padding: var(--space-4) var(--space-6);
-  background: var(--gradient-panel);
+  background: var(--color-white);
   border-bottom: 1px solid var(--color-panel-border);
 }
 
@@ -676,10 +714,11 @@ watch([statsTimeRange, granularity], loadStats)
 }
 
 .chart-cell {
+  min-width: 0;
+  padding: var(--space-5) var(--space-5) var(--space-2);
+  background: var(--color-white);
   border: 1px solid var(--color-panel-border);
   border-radius: var(--radius-panel);
-  padding: var(--space-3);
-  background: var(--color-white);
 }
 
 .chart-title {

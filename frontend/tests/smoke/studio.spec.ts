@@ -81,6 +81,11 @@ const NTooltipStub = defineComponent({
   props: ['placement'],
   template: '<div><slot name="trigger" /><slot /></div>',
 })
+const NDropdownStub = defineComponent({
+  props: ['options', 'trigger'],
+  emits: ['select'],
+  template: '<div class="dropdown-stub"><slot /></div>',
+})
 const NModalStub = defineComponent({
   props: ['show', 'title'],
   emits: ['update:show', 'after-leave'],
@@ -98,6 +103,7 @@ const globalStubs = {
   Input: NInputStub,
   Select: NSelectStub,
   Tooltip: NTooltipStub,
+  Dropdown: NDropdownStub,
   Modal: NModalStub,
   Form: NFormStub,
   FormItem: NFormItemStub,
@@ -301,7 +307,8 @@ describe('SessionSidebar (Naive UI)', () => {
     wrapper.findAllComponents(NInputStub)[0].vm.$emit('update:value', '')
     await nextTick()
 
-    await wrapper.findAll('button[aria-label="重命名"]')[1].trigger('click')
+    wrapper.findAllComponents(NDropdownStub)[1].vm.$emit('select', 'rename')
+    await nextTick()
     expect(wrapper.getComponent(NModalStub).props('show')).toBe(true)
     wrapper.findAllComponents(NInputStub)[1].vm.$emit('update:value', '   ')
     await wrapper.findAll('button').find((button) => button.text() === '确定')!.trigger('click')
@@ -320,7 +327,7 @@ describe('SessionSidebar (Naive UI)', () => {
     store.renameSession(session.id, 'Delete me')
     const wrapper = shallowMount(SessionSidebar, { global: { stubs: globalStubs } })
 
-    await wrapper.get('button[aria-label="删除"]').trigger('click')
+    wrapper.getComponent(NDropdownStub).vm.$emit('select', 'delete')
     await flushPromises()
 
     expect(mocks.confirmDialog).toHaveBeenCalledWith('确定删除会话「Delete me」吗？', '删除会话', '删除', true)

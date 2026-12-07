@@ -14,7 +14,7 @@
           <div class="chat-header-actions">
             <n-tooltip placement="top">
               <template #trigger>
-                <n-button size="small" :loading="exporting" @click="exportSession">
+                <n-button size="small" :loading="exporting" @click="exportSession()">
                   <template #icon><DownloadOutline/></template>
                   导出会话
                 </n-button>
@@ -32,7 +32,7 @@
 
         <!-- 有会话但还没有消息：给引导空态，会话区不再整块留白 -->
         <ChatMessages v-if="agentStore.messages.length" :messages="agentStore.messages"
-                      :is-streaming="agentStore.isStreaming" :show-regenerate="false"
+                      :is-streaming="agentStore.isStreaming" :show-regenerate="false" class="agent-messages"
                       @approve-tool="onApprove"/>
         <div v-else class="chat-empty chat-empty-session">
           <HardwareChipOutline class="empty-icon"/>
@@ -46,8 +46,10 @@
           </span>
           <n-button type="primary" size="small" @click="continueTask">继续任务</n-button>
         </div>
-        <AgentInput ref="inputRef" :is-streaming="busy"
-                    @send="onSend" @stop="agentStore.stop()"/>
+        <div class="chat-composer">
+          <AgentInput ref="inputRef" :is-streaming="busy"
+                      @send="onSend" @stop="agentStore.stop()"/>
+        </div>
       </template>
 
       <!-- 无会话时的空态引导 -->
@@ -62,6 +64,46 @@
 
     <!-- 右栏：会话 / 设置 / 说明（原左栏会话栏合并至此，整页保持三列：导航 + 对话 + 本面板） -->
     <aside class="agent-panel" aria-label="维护 Agent 工作区设置">
+      <div class="panel-section sessions-panel">
+        <div class="session-section-head">
+          <div class="panel-title">会话</div>
+          <n-button type="primary" secondary size="small" aria-label="新建会话" @click="agentStore.createSession()">
+            <template #icon><AddOutline/></template>
+            新建
+          </n-button>
+        </div>
+        <!-- 列表直接融入侧栏，不再增加内层边框。 -->
+        <div class="session-list-scroll">
+          <div v-if="loading" class="session-empty" role="status">正在加载会话</div>
+          <div v-else class="session-list">
+            <div v-for="s in agentStore.sessions" :key="s.sessionId"
+                 class="session-item" :class="{active: s.sessionId === agentStore.currentSessionId}">
+              <button type="button" class="session-title"
+                      :aria-current="s.sessionId === agentStore.currentSessionId ? 'true' : undefined"
+                      :title="s.title" @click="agentStore.selectSession(s.sessionId)">
+                <ChatbubbleOutline class="session-icon" aria-hidden="true"/>
+                <span class="session-title-text">{{ s.title }}</span>
+                <span v-if="s.running" class="running-dot" title="任务执行中"></span>
+              </button>
+              <n-dropdown trigger="click" :options="sessionMenuOptions" @select="(key: string) => handleSessionAction(key, s.sessionId)">
+                <n-button quaternary size="tiny" class="session-menu" :aria-label="`会话操作 ${s.title}`">
+                  <template #icon><EllipsisHorizontalOutline/></template>
+                </n-button>
+              </n-dropdown>
+            </div>
+            <div v-if="!agentStore.sessions.length && !loading" class="session-empty">
+              暂无会话，点击上方新建
+            </div>
+          </div>
+        </div>
+        <div class="session-section-footer">
+          <n-button quaternary size="tiny" :disabled="loading || !agentStore.sessions.length" @click="confirmClear">
+            <template #icon><TrashOutline/></template>
+            清空
+          </n-button>
+        </div>
+      </div>
+
       <div class="panel-section approval-panel">
         <div class="panel-title">审批档位</div>
         <n-select :value="agentStore.currentSession?.approvalMode || 'confirm_all'" size="small" :input-props="{ 'aria-label': '审批档位' }"
@@ -69,40 +111,6 @@
                   @update:value="(value: string) => agentStore.patchSession({approvalMode: value})">
         </n-select>
         <div class="panel-desc approval-mode-desc">{{ approvalModeDesc }}</div>
-      </div>
-
-
-      <div class="panel-section">
-        <div class="panel-title">会话</div>
-        <div class="session-actions">
-          <n-button type="primary" size="small" @click="agentStore.createSession()">
-            <template #icon><AddOutline/></template>
-            新建会话
-          </n-button>
-          <n-button size="small" type="error" @click="confirmClear">
-            <template #icon><TrashOutline/></template>
-            清空
-          </n-button>
-        </div>
-        <!-- 透明滚动容器：只露出最近 3 条会话，更早的在容器内滚动查找 -->
-        <div class="session-list-scroll">
-          <div v-if="loading" class="session-empty" role="status">正在加载会话</div>
-          <div v-else class="session-list">
-            <div v-for="s in agentStore.sessions" :key="s.sessionId"
-                 class="session-item" :class="{active: s.sessionId === agentStore.currentSessionId}"
-                 @click="agentStore.selectSession(s.sessionId)">
-              <span v-if="s.running" class="running-dot" title="任务执行中"></span>
-              <button type="button" class="session-title"
-                      :aria-current="s.sessionId === agentStore.currentSessionId ? 'true' : undefined"
-                      @click.stop="agentStore.selectSession(s.sessionId)">{{ s.title }}</button>
-              <button type="button" class="session-delete" :aria-label="`删除会话 ${s.title}`" title="删除会话"
-                      @click.stop="confirmRemove(s.sessionId)">×</button>
-            </div>
-            <div v-if="!agentStore.sessions.length && !loading" class="session-empty">
-              暂无会话，点击上方新建
-            </div>
-          </div>
-        </div>
       </div>
 
       <div class="panel-section">
@@ -118,15 +126,15 @@
       </div>
 
       <div class="panel-section">
-        <div class="panel-title">帮助</div>
+        <div class="panel-title">提示</div>
         <div class="help-actions">
           <n-button size="small" @click="usageVisible = true">
             <template #icon><BulbOutline/></template>
-            提示
+            使用提示
           </n-button>
-          <n-button size="small" type="warning" @click="safetyVisible = true">
+          <n-button size="small" @click="safetyVisible = true">
             <template #icon><ShieldCheckmarkOutline/></template>
-            安全
+            安全说明
           </n-button>
         </div>
       </div>
@@ -145,12 +153,14 @@
 </template>
 
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
-import {NButton, NModal, NProgress, NSelect, NTooltip} from 'naive-ui'
+import {computed, h, onBeforeUnmount, onMounted, ref} from 'vue'
+import {NButton, NDropdown, NModal, NProgress, NSelect, NTooltip} from 'naive-ui'
 import {
   AddOutline,
   BulbOutline,
+  ChatbubbleOutline,
   DownloadOutline,
+  EllipsisHorizontalOutline,
   HardwareChipOutline,
   ShieldCheckmarkOutline,
   TrashOutline,
@@ -170,6 +180,15 @@ const modelListStore = useModelListStore()
 const loading = ref(false)
 /** 会话导出进行中（导出当前会话记录为 Markdown 下载） */
 const exporting = ref(false)
+const sessionMenuOptions = computed(() => [
+  {label: '导出会话', key: 'export', disabled: exporting.value, icon: () => h(DownloadOutline)},
+  {label: '删除会话', key: 'delete', icon: () => h(TrashOutline)},
+])
+
+function handleSessionAction(key: string, sessionId: number) {
+  if (key === 'export') exportSession(sessionId)
+  if (key === 'delete') confirmRemove(sessionId)
+}
 /** 使用提示 / 安全提示弹窗开关 */
 const usageVisible = ref(false)
 const safetyVisible = ref(false)
@@ -318,8 +337,7 @@ async function confirmClear() {
 }
 
 /** ═══════════ 导出当前会话记录（Markdown：正文/工具调用/结果/审批轨迹，排查与归档用）═══════════ */
-async function exportSession() {
-  const sessionId = agentStore.currentSessionId
+async function exportSession(sessionId = agentStore.currentSessionId) {
   if (!sessionId || exporting.value) return
   exporting.value = true
   try {
@@ -345,6 +363,7 @@ async function exportSession() {
 .agent-page {
   display: flex;
   gap: var(--space-4);
+  background: var(--color-workspace);
   height: calc(100vh - var(--layout-header-height));
   padding: var(--space-4);
   box-sizing: border-box;
@@ -352,22 +371,20 @@ async function exportSession() {
 }
 
 /* ── 会话列表（右栏卡片内）：固定条目高度 + 滚轮容器，恰好露出最近 3 条，更早的滚动查找 ── */
-.session-actions {
+.session-section-head {
   display: flex;
-  flex-direction: row;
-  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4);
 }
 
-/* 新建会话占满剩余宽度，清空按内容自适应收窄 */
-.session-actions > :first-child {
-  flex: 1 1 0;
-  min-width: 0;
+.session-section-head .panel-title {
+  margin: 0;
 }
 
 .session-list-scroll {
-  margin-top: var(--space-2);
-  /* 与 .session-item 固定高 36px 联动：3 条 + 2 个 4px 间距（滚动条为全局细灰样式） */
-  max-height: calc(36px * 3 + 4px * 2);
+  margin: 0 var(--space-2) var(--space-2);
+  max-height: calc(44px * 3 + 4px * 2);
   overflow-y: auto;
 }
 
@@ -379,14 +396,15 @@ async function exportSession() {
 
 .session-item {
   position: relative;
-  height: 36px;
+  height: 44px;
+  flex-shrink: 0;
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  padding: 0 26px 0 10px;
-  border: 1px solid var(--color-border);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: 0;
   border-radius: var(--radius-md);
-  background: var(--color-white);
+  background: transparent;
   cursor: pointer;
   transition: all var(--transition-fast);
 }
@@ -398,7 +416,6 @@ async function exportSession() {
   border-radius: 50%;
   background: var(--color-success);
   flex-shrink: 0;
-  margin-right: 5px;
   animation: running-pulse 1.2s ease-in-out infinite;
 }
 
@@ -408,47 +425,65 @@ async function exportSession() {
 }
 
 .session-item:hover {
-  border-color: var(--color-primary-light);
+  background: var(--color-bg-subtle);
 }
 
 .session-item.active {
-  border-color: var(--color-primary);
   background: var(--color-primary-lighter);
 }
 
 .session-title {
   flex: 1;
   min-width: 0;
+  height: 100%;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   border: 0;
   background: transparent;
   text-align: left;
   cursor: pointer;
   font-size: var(--text-sm);
   color: var(--color-text);
+}
+
+.session-title-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.session-delete {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  transform: translateY(-50%);
-  border: none;
-  background: none;
+.session-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
-  cursor: pointer;
-  line-height: 1;
 }
 
-.session-item:hover .session-delete {
-  display: block;
+.session-item.active .session-title,
+.session-item.active .session-icon {
+  color: var(--color-primary);
 }
 
-.session-delete:hover {
-  color: var(--color-error);
+.session-menu {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.session-section-footer {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+}
+
+.session-title:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+  border-radius: var(--radius-md);
 }
 
 .session-empty {
@@ -464,12 +499,11 @@ async function exportSession() {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-panel);
-  background: var(--color-panel-tint);
+  background: var(--color-white);
   overflow: hidden;
-  padding: var(--space-3) var(--space-4);
-  gap: var(--space-2);
+  padding: 0;
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-panel);
   min-height: 0;
 }
 
@@ -478,9 +512,8 @@ async function exportSession() {
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
-  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) 0;
-  padding: var(--space-3) var(--space-4);
-  background: var(--gradient-panel);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-white);
   border-bottom: 1px solid var(--color-panel-border);
 }
 
@@ -523,6 +556,7 @@ async function exportSession() {
   gap: var(--space-3);
   color: var(--color-text-secondary);
   text-align: center;
+  padding: var(--space-5);
 }
 
 .chat-empty h3 {
@@ -550,19 +584,65 @@ async function exportSession() {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 0;
   overflow-y: auto;
+  align-self: flex-start;
+  max-height: 100%;
+  box-sizing: border-box;
+  background: var(--color-white);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-panel);
 }
 
 .panel-section {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-panel);
-  background: var(--color-white);
-  padding: var(--space-3);
+  padding: var(--space-4);
+}
+
+.sessions-panel {
+  padding: 0;
+}
+
+.panel-section + .panel-section {
+  border-top: 1px solid var(--color-border);
+}
+
+/* 工作区内直接阅读回复，工具状态与审批仍保留各自的语义样式。 */
+.agent-messages {
+  flex: 1;
+}
+
+.agent-messages :deep(.assistant-bubble) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+}
+
+.agent-messages :deep(.messages-inner) {
+  width: calc(100% - 48px);
+  max-width: 900px;
+  padding: 0;
+}
+
+.agent-messages :deep(.message-footer) {
+  border-top: 0;
+  padding-top: var(--space-1);
+}
+
+.agent-messages :deep(.assistant-agent-icon) {
+  color: var(--color-primary);
+  background: var(--color-primary-lighter);
+}
+
+.chat-composer {
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-subtle);
 }
 
 .approval-panel {
-  background: var(--gradient-feature);
+  background: var(--color-white);
   border-color: var(--color-panel-border);
 }
 
@@ -718,6 +798,13 @@ async function exportSession() {
 }
 
 @media (max-width: 768px) {
+    .agent-page { padding: var(--space-2); }
+
+    .chat-header,
+    .chat-composer { padding: var(--space-3); }
+
+    .agent-messages :deep(.messages-inner) { width: calc(100% - 24px); }
+
     .chat-header {
         flex-wrap: wrap;
     }

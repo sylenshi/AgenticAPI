@@ -138,7 +138,7 @@ watch(
     gap: var(--space-4);
     padding: var(--space-2) var(--space-3);
     border-bottom: 1px solid var(--color-border-subtle);
-    background: var(--color-panel-tint);
+    background: var(--color-bg-subtle);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
@@ -158,7 +158,7 @@ watch(
     justify-content: center;
     flex-shrink: 0;
     border-radius: var(--radius-md);
-    background: var(--color-violet-lighter);
+    background: var(--color-white);
 }
 
 .model-select {

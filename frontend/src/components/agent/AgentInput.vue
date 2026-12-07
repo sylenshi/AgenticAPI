@@ -84,6 +84,12 @@ defineExpose({clear})
   border-radius: var(--radius-lg);
   background: var(--color-white);
   padding: var(--space-2) var(--space-3);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.agent-input:focus-within {
+  border-color: var(--color-primary-light);
+  box-shadow: 0 0 0 2px var(--color-primary-lighter);
 }
 
 .input-textarea {
@@ -108,6 +114,8 @@ defineExpose({clear})
   justify-content: space-between;
   align-items: center;
   margin-top: var(--space-1);
+  gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
 .input-hint {

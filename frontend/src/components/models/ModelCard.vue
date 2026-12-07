@@ -183,15 +183,12 @@ async function handleProbe() {
 }
 
 .model-card.is-pin {
-  border-color: transparent;
-  background:
-    radial-gradient(ellipse at top left, #fff4d9, var(--color-white) 78%) padding-box,
-    linear-gradient(145deg, var(--color-gold), #ecd49c 46%, var(--color-panel-border) 86%) border-box;
-  box-shadow: 0 3px 12px #79530c0e;
+  border-color: var(--color-gold);
+  background: var(--color-white);
 }
 
 .model-card.is-pin:is(:hover, :focus-within) {
-  box-shadow: 0 5px 16px #79530c22;
+  box-shadow: var(--shadow-sm);
 }
 
 .model-card-head {
@@ -250,7 +247,7 @@ async function handleProbe() {
   margin: 0;
   padding: var(--space-2);
   border-radius: var(--radius-md);
-  background: linear-gradient(115deg, var(--color-primary-lighter), var(--color-panel-tint));
+  background: var(--color-bg-subtle);
 }
 
 .model-price-single {

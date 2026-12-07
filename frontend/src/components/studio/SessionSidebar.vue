@@ -1,5 +1,5 @@
 <!-- 工坊左侧会话侧边栏：新建 / 搜索 / 时间分组 / 切换 / 重命名 / 导出 / 删除 / 清空
-     视觉：头部与底部浅底分层、分组等宽计数、选中项主色脊线、模型系列色点；窄屏抽屉带标题栏。 -->
+     视觉：中性会话列表、单一选中态、按需操作菜单；窄屏抽屉带标题栏。 -->
 <template>
     <div class="session-sidebar">
         <!-- 窄屏抽屉标题栏：桌面隐藏，close 由父级用于收起抽屉 -->
@@ -33,57 +33,33 @@
             <section v-for="group in sessionGroups" :key="group.key" class="session-group">
                 <div class="group-head">
                     <span class="group-name">{{ group.label }}</span>
-                    <span class="group-count">{{ group.items.length }}</span>
                 </div>
 
                 <div v-for="session in group.items" :key="session.id"
                      class="session-item" :class="{active: session.id === studioStore.currentSessionId}"
                      @click="studioStore.switchSession(session.id)">
-                    <span class="session-spine"/>
                     <button type="button" class="session-info"
                             :aria-current="session.id === studioStore.currentSessionId ? 'true' : undefined"
                             @click.stop="studioStore.switchSession(session.id)">
                         <span class="session-title" :title="session.title">{{ session.title }}</span>
                         <span class="session-meta">
-                            <span class="model-dot" :class="modelDotClass(session.modelName)"/>
                             <span class="session-model">{{ session.modelName || '未选择模型' }}</span>
                             <span class="session-time">{{ formatTime(session.updateTime) }}</span>
                         </span>
                     </button>
-                    <div class="session-actions" @click.stop>
-                        <n-tooltip placement="top">
-                            <template #trigger>
-                                <n-button quaternary size="tiny" aria-label="重命名" @click="openRename(session)">
-                                    <template #icon><CreateOutline/></template>
-                                </n-button>
-                            </template>
-                            重命名
-                        </n-tooltip>
-                        <n-tooltip placement="top">
-                            <template #trigger>
-                                <n-button quaternary size="tiny" aria-label="导出 Markdown" @click="handleExport(session)">
-                                    <template #icon><DownloadOutline/></template>
-                                </n-button>
-                            </template>
-                            导出 Markdown
-                        </n-tooltip>
-                        <n-tooltip placement="top">
-                            <template #trigger>
-                                <n-button quaternary size="tiny" aria-label="删除" @click="handleDelete(session)">
-                                    <template #icon><TrashOutline/></template>
-                                </n-button>
-                            </template>
-                            删除
-                        </n-tooltip>
-                    </div>
+                    <n-dropdown trigger="click" :options="sessionOptions" @select="handleSessionAction($event, session)">
+                        <n-button class="session-actions" quaternary size="tiny"
+                                  :aria-label="`会话操作：${session.title}`" @click.stop>
+                            <template #icon><EllipsisHorizontalOutline/></template>
+                        </n-button>
+                    </n-dropdown>
                 </div>
             </section>
         </div>
 
         <div class="sidebar-footer">
-            <span class="footer-count">{{ studioStore.sessions.length }} 个会话 · 保存在本机</span>
-            <button class="footer-clear" :disabled="!studioStore.sessions.length"
-                    @click="handleClearAll">清空全部会话</button>
+            <n-button class="footer-clear" quaternary size="small" :disabled="!studioStore.sessions.length"
+                      @click="handleClearAll">清空</n-button>
         </div>
 
         <!-- 重命名弹窗：Naive Modal + 明确确认/取消，非空时才关闭 -->
@@ -104,9 +80,9 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed} from 'vue'
-import {NButton, NForm, NFormItem, NInput, NModal, NTooltip} from 'naive-ui'
-import {AddOutline, CloseOutline, CreateOutline, DownloadOutline, SearchOutline, TrashOutline} from '@vicons/ionicons5'
+import {ref, computed, h} from 'vue'
+import {NButton, NDropdown, NForm, NFormItem, NInput, NModal} from 'naive-ui'
+import {AddOutline, CloseOutline, CreateOutline, DownloadOutline, EllipsisHorizontalOutline, SearchOutline, TrashOutline} from '@vicons/ionicons5'
 import { Message } from '@/utils/message'
 import {useStudioStore} from '@/stores/studio'
 import {confirmDialog} from '@/utils/feedback'
@@ -169,13 +145,17 @@ function formatTime(timestamp: number): string {
     return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-/** 模型系列色点：按名称稳定散列到扩展强调色，同一模型始终同色 */
-const dotVariants = ['dot-violet', 'dot-cyan', 'dot-gold', 'dot-vermilion', 'dot-blue']
-function modelDotClass(name?: string): string {
-    if (!name) return 'dot-empty'
-    let hash = 0
-    for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
-    return dotVariants[hash % dotVariants.length] ?? 'dot-empty'
+const sessionOptions = [
+    {label: '重命名', key: 'rename', icon: () => h(CreateOutline)},
+    {label: '导出 Markdown', key: 'export', icon: () => h(DownloadOutline)},
+    {type: 'divider' as const, key: 'divider'},
+    {label: '删除', key: 'delete', icon: () => h(TrashOutline)},
+]
+
+function handleSessionAction(key: string, session: studioSession) {
+    if (key === 'rename') openRename(session)
+    else if (key === 'export') handleExport(session)
+    else if (key === 'delete') void handleDelete(session)
 }
 
 /** ═══════════ 重命名：小弹窗 + 校验非空 ═══════════ */
@@ -287,7 +267,7 @@ function handleExport(session: studioSession) {
     flex-direction: column;
     gap: var(--space-2);
     padding: var(--space-3);
-    background: var(--color-bg-subtle);
+    background: var(--color-white);
     border-bottom: 1px solid var(--color-border);
 }
 
@@ -327,27 +307,14 @@ function handleExport(session: studioSession) {
     color: var(--color-text-secondary);
 }
 
-.group-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 20px;
-    height: 16px;
-    padding: 0 5px;
-    border-radius: var(--radius-sm);
-    background: var(--color-gray-100);
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
-    color: var(--color-text-muted);
-    font-variant-numeric: tabular-nums;
-}
-
-/* ── 会话项：左侧 3px 脊线槽保证选中/未选中文字左缘对齐 ── */
+/* 会话标题与次级信息共用左缘；操作菜单固定占位，悬停时不挤压标题。 */
 .session-item {
     display: flex;
     align-items: center;
-    min-height: 52px;
-    border-radius: var(--radius-md);
+    min-height: 64px;
+    margin-bottom: var(--space-1);
+    padding-right: var(--space-2);
+    border-radius: var(--radius-lg);
     overflow: hidden;
     cursor: pointer;
     transition: background-color var(--transition-fast);
@@ -358,18 +325,7 @@ function handleExport(session: studioSession) {
 }
 
 .session-item.active {
-    background: var(--gradient-feature);
-}
-
-.session-spine {
-    flex-shrink: 0;
-    align-self: stretch;
-    width: 3px;
-    background: transparent;
-}
-
-.session-item.active .session-spine {
-    background: var(--color-primary);
+    background: var(--color-gray-100);
 }
 
 .session-info {
@@ -379,11 +335,12 @@ function handleExport(session: studioSession) {
     cursor: pointer;
     text-align: left;
     min-width: 0;
-    padding: var(--space-2) var(--space-1) var(--space-2) 9px;
+    padding: var(--space-3);
+    font-family: inherit;
 }
 
 .session-info:focus-visible {
-    outline: 2px solid var(--color-violet);
+    outline: 2px solid var(--color-primary);
     outline-offset: -2px;
 }
 
@@ -397,7 +354,7 @@ function handleExport(session: studioSession) {
 }
 
 .session-item.active .session-title {
-    color: var(--color-primary);
+    color: var(--color-text);
     font-weight: var(--font-medium);
 }
 
@@ -409,24 +366,9 @@ function handleExport(session: studioSession) {
     margin-top: 4px;
 }
 
-.model-dot {
-    flex-shrink: 0;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-}
-
-.dot-violet { background: var(--color-violet); }
-.dot-cyan { background: var(--color-cyan); }
-.dot-gold { background: var(--color-gold); }
-.dot-vermilion { background: var(--color-vermilion); }
-.dot-blue { background: var(--color-primary); }
-.dot-empty { background: var(--color-gray-300); }
-
 .session-model {
     min-width: 0;
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
+    font-size: var(--text-xs);
     color: var(--color-text-muted);
     white-space: nowrap;
     overflow: hidden;
@@ -443,33 +385,30 @@ function handleExport(session: studioSession) {
 }
 
 .session-actions {
-    display: none;
     flex-shrink: 0;
-    padding-right: var(--space-1);
+    opacity: 0;
+    color: var(--color-text-muted);
 }
 
 .session-item:hover .session-actions,
 .session-item:focus-within .session-actions {
-    display: flex;
+    opacity: 1;
 }
 
-/* ── 底部：统计 + 降权的清空操作 ── */
+@media (hover: none) {
+    .session-actions { opacity: 1; }
+}
+
+/* 底部只保留清空入口。 */
 .sidebar-footer {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     flex-shrink: 0;
     height: 40px;
     padding: 0 var(--space-3);
-    background: var(--color-bg-subtle);
+    background: var(--color-white);
     border-top: 1px solid var(--color-border);
-}
-
-.footer-count {
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
-    color: var(--color-text-muted);
-    font-variant-numeric: tabular-nums;
 }
 
 .footer-clear {

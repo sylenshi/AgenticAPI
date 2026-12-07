@@ -7,7 +7,8 @@
       <div class="slide-inner hero-inner">
         <div class="hero-copy">
           <h1 class="hero-title">
-            由 Agent 自主运营维护的<br/><span class="hero-title-key">新一代智能 API 中转站</span>
+            <span class="hero-title-line">由 Agent 自主运营维护的</span>
+            <span class="hero-title-line hero-title-key">新一代智能 API 中转站</span>
           </h1>
           <p class="hero-description">兼容 OpenAI SDK，一次接入多家模型，实时查看用量与费用。</p>
           <div class="hero-actions">
@@ -179,7 +180,7 @@
         </div>
         <div class="slide-visual">
           <div class="mock-panel">
-            <div class="mock-panel-summary stat-card stat-feature">
+            <div class="mock-panel-summary">
               <div class="stat-label">账户余额</div>
               <div class="stat-value">¥128.40</div>
               <div class="mock-account-meta"><span>累计消费 ¥76.52</span><span>VIP 分组</span></div>
@@ -228,7 +229,7 @@
 
 client = OpenAI(
     api_key=<span class="tok-str">"sk-agg-..."</span>,
-    base_url=<span class="tok-str">"https://your-domain/v1"</span>,
+    base_url=<span class="tok-str">"https://platform.shienhao.cn/v1"</span>,
 )
 
 resp = client.chat.completions.create(
@@ -490,7 +491,7 @@ onUnmounted(() => {
 <style scoped>
 .mock-card-grid .mock-model-feature {
   grid-column: 1 / -1;
-  background: var(--gradient-feature);
+  background: var(--color-white);
   border-color: var(--color-panel-border);
 }
 
@@ -515,7 +516,14 @@ onUnmounted(() => {
   font-size: var(--text-xs);
 }
 
+.mock-account-meta span:last-child {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+}
+
 .mock-panel-title {
+  padding: var(--space-4) var(--space-5) var(--space-1);
   margin-bottom: var(--space-1);
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
@@ -648,7 +656,7 @@ onUnmounted(() => {
 
 .hero-inner {
   display: grid;
-  grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
   align-items: center;
   gap: clamp(12px, 2vw, 34px);
   max-width: 1390px;
@@ -658,17 +666,24 @@ onUnmounted(() => {
 .hero-copy {
   position: relative;
   z-index: 1;
+  min-width: 0;
+  container-type: inline-size;
 }
 
 .hero-title {
   margin: 0 0 var(--space-6);
   font-family: var(--font-display);
-  font-size: clamp(33px, 3.35vw, 52px);
+  font-size: clamp(24px, 7.9cqi, 48px);
   font-weight: var(--font-bold);
   /* 衬线中文大标题：正字距 + 宽行高，避免拥挤 */
   letter-spacing: 0.025em;
   line-height: 1.35;
   color: var(--color-text);
+}
+
+.hero-title-line {
+  display: block;
+  white-space: nowrap;
 }
 
 /* 关键词：品牌三色静态渐变文字（借鉴 Nexus 渐变标题） */
@@ -834,7 +849,6 @@ onUnmounted(() => {
 
 
 .mock-chat::after,
-.mock-panel::after,
 .mock-code::after {
   content: '';
   position: absolute;
@@ -1111,11 +1125,20 @@ onUnmounted(() => {
   overflow: hidden;
 }
 
+.mock-panel-summary {
+  padding: var(--space-5);
+  background: var(--art-workspace) right center / cover no-repeat, var(--color-white);
+}
+
+.mock-panel-summary .stat-value {
+  font-size: 28px;
+}
+
 .mock-panel-row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-5);
   font-size: var(--text-sm);
 }
 
@@ -1375,7 +1398,7 @@ onUnmounted(() => {
   }
 
   .hero-title {
-    font-size: var(--text-3xl);
+    font-size: clamp(22px, 7.9cqi, 36px);
   }
 
   .split,

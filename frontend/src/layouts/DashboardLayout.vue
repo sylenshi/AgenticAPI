@@ -120,7 +120,7 @@ const visibleDashItems = computed(() => {
 
 .sidebar-nav-link.active {
   color: var(--color-primary);
-  background: var(--gradient-feature);
+  background: var(--color-primary-lighter);
   box-shadow: inset 2px 0 var(--color-primary);
   font-weight: var(--font-medium);
 }

@@ -62,7 +62,7 @@ const suggestions = [
     padding: var(--space-3) var(--space-6);
     border: 1px solid var(--color-panel-border);
     border-radius: var(--radius-panel);
-    background: linear-gradient(105deg, var(--color-white) 40%, var(--color-violet-lighter));
+    background: var(--color-white);
 }
 
 .welcome-art {

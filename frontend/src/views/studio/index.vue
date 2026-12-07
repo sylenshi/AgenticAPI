@@ -222,9 +222,7 @@ async function handleRegenerate() {
     display: flex;
     flex-direction: column;
     position: relative;
-    background:
-        radial-gradient(circle at 50% -18%, var(--color-violet-lighter) 0, transparent 46%),
-        var(--color-bg-layout);
+    background: var(--color-bg-layout);
 }
 
 /* 会话标题条：把折叠入口、当前模型、参数入口收进同一行，去掉悬浮补丁感 */

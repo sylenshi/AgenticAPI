@@ -36,6 +36,7 @@
 ### 2.1 表格与批量操作
 
 - **列定义**：`DataTableColumns<T>` 定义在 script（依赖权限/异步数据的列放进 `computed`），每列显式给 `width`；文本溢出用 `ellipsis: { tooltip: true }`；自定义内容（状态标签、操作按钮、格式化数字）一律 `render: (row) => h(NTag/NButton/…)`，不用插槽拼接。
+- **渲染函数样式**：`h()` 创建的表格单元格节点不会自动带上页面的 scoped 属性；局部类使用页面容器限定的 `:deep()` 选择器，用户名与角色并排、昵称另起一行，避免信息粘连。
 - **选择列与勾选**（批量操作页）：columns 首列放 `{ type: 'selection' }`，勾选集合用 `:checked-row-keys` + `@update:checked-row-keys` 受控持有，`:row-key` 返回业务主键；需禁选某类行时在 selection 列配 `disabled(row)`（如已核销的兑换码）。批量操作条在勾选后浮现，操作完成后清空 `checkedRowKeys`。
 - **独立分页**：`NDataTable` 固定 `:pagination="false"`；表格下方放独立 `NPagination`（套 `.table-pagination` 类右对齐）：`v-model:page` + `v-model:page-size` + `:item-count`（总数）+ `:page-sizes`，需要时加 `show-size-picker` / `show-quick-jumper`，`#prefix` 槽显示"共 N 条"。筛选条件变化时把 page 重置为 1。
 - **固定列与横向滚动**：列合计超出容器时必须给 `:scroll-x`（横向滚动而不是挤压换行）；操作列放最右并 `fixed: 'right'`（首列标识列可 `fixed: 'left'`），窄屏下关键列始终可见；需要用户自调列宽的列加 `resizable: true`。
@@ -93,7 +94,7 @@
 
 ### 圆角 / 阴影 / 间距
 
-- 圆角：控件圆角为 5px（`--radius-sm`）。内容面板采用 `--radius-panel`（14px）。
+- 圆角：控件圆角为 5px（`--radius-sm`）。内容面板采用 `--radius-panel`（8px）。
 - 阴影克制：静止用 `--shadow-sm` 或不用（边框负责分隔），悬停最多 `--shadow-sm/md`。
 - 间距一律用 `--space-*`（4px 步进）；页面容器水平 padding 24px、垂直 20px。
 
@@ -102,7 +103,7 @@
 ## 4. 配色使用规则（避免整页一蓝）
 
 1. **蓝色 = 可交互**；**扩展色 = 区分**。同屏出现多张统计卡、多组标签、多条曲线时，用不同强调色区分，而不是全部 primary。
-2. **重点统计卡**。用 `.stat-feature` 为余额或主指标添加浅蓝紫渐变。其余卡片用白底和深色等宽数字。
+2. **卡片层级**。工作区采用浅灰画布，以独立白色模块区分内容。监控页不加整体外框，指标共用一条带分隔线的信息带，图表分别使用同级白色模块。维护 Agent 保留对话主容器与设置侧栏的细边框，回复不重复加框；侧栏按会话、审批、上下文、提示排列，分组之间使用分隔线。会话区采用标题栏小号新建按钮、无内层边框的列表与底部低强调清空入口。Token、费用、余额等数据卡片统一使用白底、细边框和深色等宽数字，`stat-feature` 不再附加渐变。仅 `.workspace-head` 页面标题与首页少量产品展示区域使用 `neon-glass-header.webp` 青紫霓虹玻璃背景，通过局部裁切与留白维持可读性；工具条、抽屉标题、会话列表和消息气泡不使用装饰背景。
 3. **标签色按语义映射**（Naive `NTag` 类型色）：有语义的标签集中走 `groupTagColor()`（`@/utils/model`）——免费=`success`、VIP=`warning`、其他分组=`info`；状态类标签：启用=`success`、停用=`error`、访客/无类型=`default`。**无语义的标签**（模型自定义标签、渠道名等）一律用默认 `NTag size="small"` 中性灰，不做花色。
 4. **图表色板**：`@/components/monitor/LineChart.vue` 的 `PALETTE`（蓝/绿/橙/红/青/紫…），新增图表直接复用，不要自造色板。
 5. 状态优先用**小色点**（`.status-cell` + `.status-dot`，`components.css` 提供 on/off 两态）或 `NTag`，不要为大块信息加彩色背景。
@@ -125,10 +126,10 @@
 
 | 类名 | 用途 |
 | --- | --- |
-| `.page-head` + `.page-head-desc` | 页面标题区（h1/h2 22px/bold + 一句描述，标题独占首行；放进 header 的工具栏排其下方） |
-| `.stat-cards` / `.stat-card` / `.stat-label` / `.stat-value` | 统计卡（auto-fit 自适应列数，3/4 张都无需页面反写；`stat-feature` 强调主指标；数值 24px 等宽） |
-| `.filter-bar` | 浅色工具条（浅底 + 边框 + 6px 圆角，输入 + 查询按钮自动换行） |
-| `.page-card` | 控制台白卡容器（边框 + 6px 圆角 + 16/20px 内边距 + 轻阴影） |
+| `.page-head` + `.page-head-desc` | 页面标题区（h1/h2 22px/bold + 一句描述，标题独占首行；搜索与批量操作工具栏放在下方内容区、表格上方） |
+| `.stat-cards` / `.stat-card` / `.stat-label` / `.stat-value` | 统计卡（auto-fit 自适应列数，3/4 张都无需页面反写；`stat-feature` 兼容旧结构，保持白底；数值 24px 等宽） |
+| `.filter-bar` / `.filter-bar--plain` | 独立工具条可用浅底边框；放入内容容器时用 plain 去掉底色、边框与内边距，避免嵌套卡片 |
+| `.page-card` | 控制台白卡容器（边框 + 8px 圆角 + 16/20px 内边距 + 轻阴影） |
 | `.table-pagination` | 表格下方独立 `NPagination`（右对齐） |
 
 典型结构：
@@ -192,7 +193,7 @@ import LobeIcon from '@/components/common/LobeIcon.vue'
 
 工坊对话窗口（`components/studio/ChatMessages.vue`）是全站唯一的富 markdown 渲染场景，排版规则集中在其 `.markdown-body` 的 `:deep` 规则里，**新增渲染需求扩展这里，不要另起炉灶**：
 
-- **气泡基调**：正文 13–14px、行高 1.7–1.8、内边距 10–14px；用户气泡 `--color-primary-lighter` 底、右下角收小圆角，AI 气泡 `--color-gray-100` 底、左上角收小圆角。
+- **气泡基调**：正文 13–14px、行高 1.7–1.8；用户气泡 `--color-primary-lighter` 底、右下角收小圆角。AI 回复采用白底、细边框和轻阴影，桌面内边距 20px，窄屏收紧为 10–12px；模型身份行与推理折叠区使用中性底色。
 - **标题不做层级跳跃**：AI 输出的 `# ~ ######` 统一压在 14–17px、semibold——绝不让浏览器默认的 2em 大标题出现。
 - **统一垂直节奏**：段落/列表/代码块/表格/引用块一律 10px 上下间距；`:first-child` / `:last-child` 清零外边距，避免气泡首尾出现空隙。
 - **列表**：去掉浏览器默认 1em 边距，缩进 1.5em、行间距 3px。
@@ -206,7 +207,7 @@ import LobeIcon from '@/components/common/LobeIcon.vue'
 - **两栏布局**：`views/studio/index.vue` 采用「左侧会话栏 + 右侧对话工作区」，不再保留独立右侧参数栏；窄屏会话栏收进抽屉，顶栏不再重复展示当前模型。
 - **输入卡片**：`ChatInput.vue` 用白色卡片统合 `ComposerMeta.vue`、附件区、文本输入与工具栏，`:focus-within` 显示焦点环；卡片位于内容轴底部，内容轴由 `--layout-studio-content`（824px）约束。
 - **模型与上下文**：模型切换和当前会话上下文水位放在输入卡片顶部。模型选择按 free / VIP 分组并使用 `LobeIcon`，无效模型回落到首个可用模型；模型选择按用户隔离保存到 localStorage。
-- **品牌表达**：工坊以 `--color-violet` 为页面强调色，用于欢迎标题、焦点态与克制的背景径向渐变；消息区 AI 头像使用模型品牌图标，不再用首字母占位。
+- **品牌表达**：工坊工作区使用纯浅灰画布，保留模型品牌图标；侧栏统一中性色，选中项用浅灰底与加粗标题区分。列表移除彩色色点和分组计数，重命名、导出和删除统一收进会话操作菜单，底部只显示“清空”。
 - **快速开始**：欢迎页固定展示 4 条自包含的真实任务，点击后逐字作为首条消息发送；不使用"这段 / 两个模型 / 一份表"等缺失上下文，不依赖用户先开启联网搜索。
 - **能力边界**：输入工具栏只保留文本、图片上传/粘贴/拖入、联网搜索与发送/停止；**不再提供语音输入和高级参数面板**。工坊对话接口只发送 `model`、`messages`、`enable_search`，温度、Top P、最大输出和系统提示词由上游默认值决定。
 
