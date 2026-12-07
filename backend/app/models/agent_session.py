@@ -7,7 +7,7 @@
 v0.11.0：审批分级由"L1 自动批准 + L2 开关"两开关简化为三档位 approval_mode
 （confirm_all 需要审批 / confirm_critical 部分审批 / full 完全权限）；
 旧列 auto_approve_l1 / enable_l2 保留仅作兼容（读取回退用，不再写入），
-已有库需手动 ALTER 加 approval_mode 列（见 deploy.md）。
+已有库需手动添加 approval_mode 列，见 docs/数据库设计文档.md 中的会话表说明。
 """
 
 from sqlalchemy import Boolean, Index, Integer, String

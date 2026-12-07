@@ -144,12 +144,11 @@ dmypy.json
 .workbuddy/
 /.skills/
 
-# 部署脚本本地文档（含机器相关信息，仅存本地）
-/deploy.md
-/dev.md
-
 # 本地迁移计划（仅存本地）
 /plan.md
+
+# 本地开发与运维文档
+/docs/开发运维/
 
 # 部署脚本的依赖指纹（deploy.bat 用，仅存在于服务器）
 .req.md5

@@ -193,7 +193,7 @@ Agent 大脑**不走独立 LLM SDK，而走本站中转链路**（`relay_service
 
 - **会话配额**（删除类每会话 10 次、沙箱每会话 30 次）任何档位（含 full）恒生效——属护栏非审批；配额按 `agent_message.tool_name` 计数（成功口径，dry-run 预览不计入——真删才计数），`tool_name` 列上线前的旧 L2 记录无法区分归属，保守同时计入两个删除工具的配额；
 - **L2 删除类两段式**是工具内部逻辑，与档位无关：首次 `dry_run=true` 出影响预览，管理员批准后第二次 `dry_run=false` 才真执行；
-- **旧开关兼容**：`auto_approve_l1` / `enable_l2` 保留不再写入，`approval_mode` 为空时由旧值推导（`auto_approve_l1=true → confirm_critical`，否则 `confirm_all`）；已有库需手动 ALTER 加列（见 deploy.md）；
+- **旧开关兼容**：`auto_approve_l1` / `enable_l2` 保留不再写入，`approval_mode` 为空时由旧值推导（`auto_approve_l1=true → confirm_critical`，否则 `confirm_all`）；已有库需手动加列，见[会话表升级说明](数据库设计文档.md#512-agent_session----站点维护-agent-会话表)；
 - **实现**：审批状态内存 Event 挂起 + 同步落库（`agent_message.approval_status`）；等待 300s 超时自动拒绝，服务重启后的 pending 在下次加载会话时统一改判 timeout；**阀门是代码强制路径**（流水线中判定、先于 handler），与模型是否"听话"无关。
 
 ### 4.4 安全红线
@@ -319,7 +319,7 @@ Agent 大脑**不走独立 LLM SDK，而走本站中转链路**（`relay_service
 | `app/services/agent/{skills,approvals,redact}.py` | skill 加载器、审批管理器、脱敏过滤器 |
 | `app/services/{probe_service,sandbox_service}.py` | 拨测、容器沙箱（含可选 MySQL 桥接） |
 | `app/router/maintain_agent.py` | chat 提交 / stream 订阅 / stop / approve / sessions / export 端点 |
-| `app/models/agent_{session,message}.py` | 两张表（启动自动建表；已有库需手动 ALTER 加 `approval_mode`，见 deploy.md） |
+| `app/models/agent_{session,message}.py` | 两张表（启动自动建表；已有库需手动添加 `approval_mode`，见[会话表升级说明](数据库设计文档.md#512-agent_session----站点维护-agent-会话表)） |
 | `app/crud/agent.py` | 会话 / 消息数据访问 + 保留策略惰性清理 |
 | `app/agent_skills/*.md` | 6 个内置 SOP（data-governance 为沙箱连库版） |
 | `backend/sandbox/Dockerfile` | 沙箱镜像（python:3.12-slim + curl/jq/httpx/pymysql，运行时按指纹懒构建） |
